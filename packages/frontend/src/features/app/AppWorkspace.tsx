@@ -33,6 +33,7 @@ export interface AppWorkspaceProps {
   onEdgeToolSelect: (tool: string | null) => void;
   actions: any;
   selectedNodeId: string | null;
+  remoteNodeSelections?: Record<string, { name: string; color: string }>;
   onNodeSelect: (id: string | null) => void;
   selectedEdgeId: string | null;
   onEdgeSelect: (id: string | null) => void;
@@ -91,6 +92,7 @@ export function AppWorkspace(props: AppWorkspaceProps) {
     onEdgeToolSelect,
     actions,
     selectedNodeId,
+    remoteNodeSelections,
     onNodeSelect,
     selectedEdgeId,
     onEdgeSelect,
@@ -197,6 +199,7 @@ export function AppWorkspace(props: AppWorkspaceProps) {
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
               selectedNodeId={selectedNodeId}
+              remoteNodeSelections={remoteNodeSelections}
               selectedEdgeId={selectedEdgeId}
               selectedEdgeIds={selectedEdgeIds}
               onEdgeShiftSelect={onEdgeShiftSelect}

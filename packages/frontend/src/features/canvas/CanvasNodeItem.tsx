@@ -30,6 +30,7 @@ interface CanvasNodeItemProps {
   onRenameChange?: (val: string) => void;
   onRenameCancel: () => void;
   canvasTheme?: string;
+  remoteSelector?: { name: string; color: string };
 }
 
 function getInlineEditorLayout(node: DiagramNode, visualSize: { width: number; height: number }) {
@@ -105,6 +106,7 @@ export function CanvasNodeItem({
   onRenameChange,
   onRenameCancel,
   canvasTheme,
+  remoteSelector,
 }: CanvasNodeItemProps) {
   const visualSize = getVisualSize(node);
 
@@ -125,6 +127,40 @@ export function CanvasNodeItem({
           onDoubleClick={onDoubleClick}
           canvasTheme={canvasTheme}
         />
+
+        {/* Remote collaboration peer selection highlight */}
+        {remoteSelector && (
+          <g className="pointer-events-none">
+            <rect
+              x={node.position.x - 4}
+              y={node.position.y - 4}
+              width={visualSize.width + 8}
+              height={visualSize.height + 8}
+              rx={8}
+              fill="none"
+              stroke={remoteSelector.color}
+              strokeWidth={2}
+              strokeDasharray="4,3"
+            />
+            <rect
+              x={node.position.x - 4}
+              y={node.position.y - 22}
+              width={Math.max(44, remoteSelector.name.length * 6.5 + 12)}
+              height={16}
+              rx={4}
+              fill={remoteSelector.color}
+            />
+            <text
+              x={node.position.x + 2}
+              y={node.position.y - 11}
+              fill="#ffffff"
+              fontSize="10"
+              fontWeight="600"
+            >
+              {remoteSelector.name}
+            </text>
+          </g>
+        )}
 
         {/* Drop target highlights */}
         {isConnecting && connectingSourceId !== node.id && isHovered && (

@@ -103,15 +103,30 @@ interface CollabData {
   roomId: string;
   peerId: string;
   name: string;
+  color: string;
+  selectedNodeId: string | null;
+}
+
+const PEER_COLORS = ["#6366f1", "#ec4899", "#10b981", "#f59e0b", "#06b6d4", "#8b5cf6"];
+function pickPeerColor(peerId: string): string {
+  let sum = 0;
+  for (let i = 0; i < peerId.length; i++) sum += peerId.charCodeAt(i);
+  return PEER_COLORS[sum % PEER_COLORS.length];
 }
 
 const collabRooms = new Map<string, Set<import("bun").ServerWebSocket<CollabData>>>();
 const roomLatestCode = new Map<string, string>();
+const roomPins = new Map<string, string>();
 
-function getRoomPeers(roomId: string): Array<{ peerId: string; name: string }> {
+function getRoomPeers(roomId: string): Array<{ peerId: string; name: string; color: string; selectedNodeId: string | null }> {
   const set = collabRooms.get(roomId);
   if (!set) return [];
-  return [...set].map((ws) => ({ peerId: ws.data.peerId, name: ws.data.name }));
+  return [...set].map((ws) => ({
+    peerId: ws.data.peerId,
+    name: ws.data.name,
+    color: ws.data.color,
+    selectedNodeId: ws.data.selectedNodeId,
+  }));
 }
 
 function broadcastRoom(
@@ -140,7 +155,28 @@ export default {
       const roomId = (url.searchParams.get("room") || "default").slice(0, 64);
       const peerId = (url.searchParams.get("peerId") || Math.random().toString(36).slice(2, 8)).slice(0, 40);
       const name = (url.searchParams.get("name") || "Guest").slice(0, 40);
-      if (server.upgrade(req, { data: { roomId, peerId, name } })) {
+      const pin = (url.searchParams.get("pin") || "").slice(0, 32);
+
+      const activeSet = collabRooms.get(roomId);
+      const existingPin = roomPins.get(roomId);
+      if (activeSet && activeSet.size > 0 && existingPin && existingPin !== pin) {
+        return new Response("Invalid room PIN", { status: 403 });
+      }
+      if ((!activeSet || activeSet.size === 0) && pin) {
+        roomPins.set(roomId, pin);
+      }
+
+      if (
+        server.upgrade(req, {
+          data: {
+            roomId,
+            peerId,
+            name,
+            color: pickPeerColor(peerId),
+            selectedNodeId: null,
+          },
+        })
+      ) {
         return undefined;
       }
       return new Response("WebSocket upgrade failed", { status: 400 });
@@ -161,6 +197,7 @@ export default {
         JSON.stringify({
           type: "welcome",
           code: roomLatestCode.get(roomId) ?? null,
+          hasPin: roomPins.has(roomId),
           peers,
         }),
       );
@@ -171,6 +208,7 @@ export default {
         const msg = JSON.parse(typeof raw === "string" ? raw : raw.toString()) as {
           type?: string;
           code?: string;
+          nodeId?: string | null;
         };
         if (msg.type === "sync" && typeof msg.code === "string") {
           const { roomId, peerId, name } = ws.data;
@@ -186,6 +224,12 @@ export default {
             },
             ws,
           );
+        } else if (msg.type === "select") {
+          ws.data.selectedNodeId = typeof msg.nodeId === "string" ? msg.nodeId : null;
+          broadcastRoom(ws.data.roomId, {
+            type: "presence",
+            peers: getRoomPeers(ws.data.roomId),
+          }, ws);
         }
       } catch {
         // Ignore malformed WS payloads
@@ -199,6 +243,7 @@ export default {
         if (set.size === 0) {
           collabRooms.delete(roomId);
           roomLatestCode.delete(roomId);
+          roomPins.delete(roomId);
         } else {
           broadcastRoom(roomId, { type: "presence", peers: getRoomPeers(roomId) });
         }

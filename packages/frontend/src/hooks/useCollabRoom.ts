@@ -1,18 +1,28 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { getAuthHubUser } from "../services/authhub";
 
 export interface CollabPeer {
   peerId: string;
   name: string;
+  color: string;
+  selectedNodeId?: string | null;
 }
 
 interface UseCollabRoomOptions {
   roomId: string | null;
+  pin?: string;
   code: string;
   onRemoteCode: (code: string) => void;
+  onAuthError?: () => void;
 }
 
-export function useCollabRoom({ roomId, code, onRemoteCode }: UseCollabRoomOptions) {
+export function useCollabRoom({
+  roomId,
+  pin = "",
+  code,
+  onRemoteCode,
+  onAuthError,
+}: UseCollabRoomOptions) {
   const [connected, setConnected] = useState(false);
   const [peers, setPeers] = useState<CollabPeer[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
@@ -32,12 +42,15 @@ export function useCollabRoom({ roomId, code, onRemoteCode }: UseCollabRoomOptio
     const user = getAuthHubUser();
     const displayName = user?.name || `Guest-${peerIdRef.current.slice(-4)}`;
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${proto}//${window.location.host}/ws/collab?room=${encodeURIComponent(roomId)}&peerId=${encodeURIComponent(peerIdRef.current)}&name=${encodeURIComponent(displayName)}`;
+    const pinParam = pin ? `&pin=${encodeURIComponent(pin)}` : "";
+    const wsUrl = `${proto}//${window.location.host}/ws/collab?room=${encodeURIComponent(roomId)}&peerId=${encodeURIComponent(peerIdRef.current)}&name=${encodeURIComponent(displayName)}${pinParam}`;
 
+    let opened = false;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
     ws.onopen = () => {
+      opened = true;
       setConnected(true);
     };
 
@@ -72,13 +85,16 @@ export function useCollabRoom({ roomId, code, onRemoteCode }: UseCollabRoomOptio
     ws.onclose = () => {
       setConnected(false);
       setPeers([]);
+      if (!opened && onAuthError) {
+        onAuthError();
+      }
     };
 
     return () => {
       ws.close();
       wsRef.current = null;
     };
-  }, [roomId, onRemoteCode]);
+  }, [roomId, pin, onRemoteCode, onAuthError]);
 
   const broadcastCode = useCallback((nextCode: string) => {
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
@@ -89,5 +105,26 @@ export function useCollabRoom({ roomId, code, onRemoteCode }: UseCollabRoomOptio
     wsRef.current.send(JSON.stringify({ type: "sync", code: nextCode }));
   }, []);
 
-  return { connected, peers, broadcastCode };
+  const broadcastSelection = useCallback((nodeId: string | null) => {
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    wsRef.current.send(JSON.stringify({ type: "select", nodeId }));
+  }, []);
+
+  const remoteNodeSelections = useMemo(() => {
+    const map: Record<string, { name: string; color: string }> = {};
+    for (const p of peers) {
+      if (p.peerId !== peerIdRef.current && p.selectedNodeId) {
+        map[p.selectedNodeId] = { name: p.name, color: p.color };
+      }
+    }
+    return map;
+  }, [peers]);
+
+  return {
+    connected,
+    peers,
+    remoteNodeSelections,
+    broadcastCode,
+    broadcastSelection,
+  };
 }

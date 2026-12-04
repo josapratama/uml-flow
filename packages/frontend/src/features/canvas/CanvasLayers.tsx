@@ -17,6 +17,7 @@ interface CanvasLayersProps {
   canvasTheme: CanvasTheme;
   view: { scale: number; offsetX: number; offsetY: number };
   selectedNodeId: string | null;
+  remoteNodeSelections?: Record<string, { name: string; color: string }>;
   selectedEdgeId: string | null;
   selectedEdgeIds?: Set<string>;
   multiSelected: Set<string>;
@@ -194,6 +195,7 @@ export function CanvasLayers(props: CanvasLayersProps) {
         hasMultiSelection={multiSelected.size > 0}
         isDimmed={isDimmed}
         canvasTheme={canvasTheme}
+        remoteSelector={props.remoteNodeSelections?.[node.id]}
       onSetHovered={(hovered) =>
         setHoveredNodeId(hovered ? node.id : null)
       }

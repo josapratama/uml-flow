@@ -88,6 +88,7 @@ interface CanvasProps {
     direction: "horizontal" | "vertical"
   ) => void;
   selectedNodeId: string | null;
+  remoteNodeSelections?: Record<string, { name: string; color: string }>;
   selectedEdgeId: string | null;
   selectedEdgeIds?: Set<string>;
   canvasTheme: CanvasTheme;
@@ -151,6 +152,7 @@ export function Canvas({
   onAlignNodes,
   onDistributeNodes,
   selectedNodeId,
+  remoteNodeSelections,
   selectedEdgeId,
   selectedEdgeIds,
   canvasTheme,
@@ -1012,6 +1014,7 @@ export function Canvas({
             diagram={diagram}
             canvasTheme={canvasTheme}
             view={view}
+            remoteNodeSelections={remoteNodeSelections}
             selectedNodeId={selectedNodeId}
             selectedEdgeId={selectedEdgeId}
             selectedEdgeIds={selectedEdgeIds}

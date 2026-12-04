@@ -160,6 +160,10 @@ export default function App(props: AppProps = {}) {
     const m = (window.location.search + window.location.hash).match(/collab=([a-zA-Z0-9_-]+)/);
     return m ? m[1] : null;
   });
+  const [collabPin, setCollabPin] = useState<string>(() => {
+    const m = (window.location.search + window.location.hash).match(/pin=([^&#]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  });
   const [shareUrl, setShareUrl] = useState("");
   const [templates, setTemplates] = useState<DiagramTemplate[]>(() =>
     loadTemplates()
@@ -172,28 +176,60 @@ export default function App(props: AppProps = {}) {
     setCode(remoteCode);
   }, []);
 
+  const handleCollabAuthError = useCallback(() => {
+    const entered = window.prompt(
+      isId
+        ? "Room kolaborasi ini dilindungi PIN. Masukkan PIN room:"
+        : "This collaboration room is PIN-protected. Enter room PIN:",
+    );
+    if (entered !== null && entered.trim()) {
+      setCollabPin(entered.trim());
+    } else {
+      setCollabRoom(null);
+      setCollabPin("");
+      window.history.replaceState(null, "", "/#editor");
+      showToast(isId ? "PIN salah atau dibatalkan" : "Invalid or cancelled PIN", "error");
+    }
+  }, [isId]);
+
   const collab = useCollabRoom({
     roomId: collabRoom,
+    pin: collabPin,
     code,
     onRemoteCode: handleRemoteCode,
+    onAuthError: handleCollabAuthError,
   });
 
   const handleToggleCollab = useCallback(() => {
     if (collabRoom) {
       setCollabRoom(null);
+      setCollabPin("");
       window.history.replaceState(null, "", "/#editor");
       showToast(isId ? "Keluar dari room kolaborasi" : "Left collaboration room", "info");
       return;
     }
+    const optionalPin = window.prompt(
+      isId
+        ? "PIN opsional untuk melindungi room (kosongkan jika tanpa PIN):"
+        : "Optional PIN to protect the room (leave blank for public):",
+      "",
+    );
+    if (optionalPin === null) return;
+    const cleanPin = optionalPin.trim();
     const newRoom = "room_" + Math.random().toString(36).slice(2, 8);
+    setCollabPin(cleanPin);
     setCollabRoom(newRoom);
     const inviteUrl = `${window.location.origin}/?collab=${newRoom}#editor`;
     window.history.replaceState(null, "", `/?collab=${newRoom}#editor`);
     navigator.clipboard?.writeText(inviteUrl).catch(() => {});
     showToast(
       isId
-        ? "Room kolaborasi aktif! Link undangan disalin ke clipboard."
-        : "Collab room active! Invite link copied to clipboard.",
+        ? cleanPin
+          ? `Room kolaborasi aktif dengan PIN! Link undangan disalin.`
+          : "Room kolaborasi aktif! Link undangan disalin ke clipboard."
+        : cleanPin
+          ? "PIN-protected collab room active! Invite link copied."
+          : "Collab room active! Invite link copied to clipboard.",
       "success",
     );
   }, [collabRoom, isId]);
@@ -208,6 +244,12 @@ export default function App(props: AppProps = {}) {
       collab.broadcastCode(code);
     }
   }, [code, collabRoom, collab.broadcastCode]);
+
+  useEffect(() => {
+    if (collabRoom) {
+      collab.broadcastSelection(selectedNodeId);
+    }
+  }, [selectedNodeId, collabRoom, collab.broadcastSelection]);
   useEffect(() => {
     storage.saveCurrent(diagram);
     const currentTabId = activeTabIdRef.current;
@@ -1325,6 +1367,7 @@ export default function App(props: AppProps = {}) {
         onEdgeToolSelect={setActiveEdgeTool}
         actions={actions}
         selectedNodeId={selectedNodeId}
+        remoteNodeSelections={collab.remoteNodeSelections}
         onNodeSelect={setSelectedNodeId}
         selectedEdgeId={selectedEdgeId}
         onEdgeSelect={(id) => {
