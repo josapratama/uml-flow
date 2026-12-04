@@ -8,6 +8,16 @@ export interface CollabPeer {
   selectedNodeId?: string | null;
 }
 
+export interface CollabChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  color: string;
+  text: string;
+  isSystem?: boolean;
+  timestamp: string;
+}
+
 interface UseCollabRoomOptions {
   roomId: string | null;
   pin?: string;
@@ -25,6 +35,7 @@ export function useCollabRoom({
 }: UseCollabRoomOptions) {
   const [connected, setConnected] = useState(false);
   const [peers, setPeers] = useState<CollabPeer[]>([]);
+  const [chatMessages, setChatMessages] = useState<CollabChatMessage[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
   const lastRemoteCodeRef = useRef<string | null>(null);
   const latestCodeRef = useRef(code);
@@ -76,6 +87,9 @@ export function useCollabRoom({
             lastRemoteCodeRef.current = msg.code;
             onRemoteCode(msg.code);
           }
+        } else if (msg.type === "chat") {
+          const chatMsg = msg as unknown as CollabChatMessage;
+          setChatMessages((prev) => [...prev.slice(-49), chatMsg]);
         }
       } catch {
         // Ignore malformed WS message
@@ -85,6 +99,7 @@ export function useCollabRoom({
     ws.onclose = () => {
       setConnected(false);
       setPeers([]);
+      setChatMessages([]);
       if (!opened && onAuthError) {
         onAuthError();
       }
@@ -110,6 +125,11 @@ export function useCollabRoom({
     wsRef.current.send(JSON.stringify({ type: "select", nodeId }));
   }, []);
 
+  const sendChat = useCallback((text: string) => {
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    wsRef.current.send(JSON.stringify({ type: "chat", text }));
+  }, []);
+
   const remoteNodeSelections = useMemo(() => {
     const map: Record<string, { name: string; color: string }> = {};
     for (const p of peers) {
@@ -123,8 +143,10 @@ export function useCollabRoom({
   return {
     connected,
     peers,
+    chatMessages,
     remoteNodeSelections,
     broadcastCode,
     broadcastSelection,
+    sendChat,
   };
 }

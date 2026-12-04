@@ -3,6 +3,7 @@ import {
   generateDiagramFromDescription,
   improveDiagramDsl,
   explainDiagramDsl,
+  generateDiagramFromImage,
 } from "../../services/ai-assistant";
 import { useI18n } from "../../i18n";
 
@@ -44,8 +45,9 @@ const EXAMPLES_ID = [
 export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) {
   const { t, locale } = useI18n();
   const isId = locale === "id";
-  const [mode, setMode] = useState<"create" | "improve" | "explain">("create");
+  const [mode, setMode] = useState<"create" | "improve" | "explain" | "image">("create");
   const [description, setDescription] = useState("");
+  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [diagramType, setDiagramType] = useState("");
   const [apiKey, setApiKey] = useState(
     () => localStorage.getItem("ai-api-key") || "",
@@ -66,14 +68,32 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
 
   if (!isOpen) return null;
 
+  const handleImageFile = (file?: File | null) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setImageDataUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleGenerate = async () => {
-    if (!description.trim() && mode === "create") return;
+    if (mode === "create" && !description.trim()) return;
+    if (mode === "image" && !imageDataUrl) return;
     setIsGenerating(true);
     setError(null);
     setPreview(null);
     try {
       const dsl =
-        mode === "explain" && currentDsl?.trim()
+        mode === "image" && imageDataUrl
+          ? await generateDiagramFromImage(
+              imageDataUrl,
+              diagramType || undefined,
+              description.trim() || undefined,
+            )
+          : mode === "explain" && currentDsl?.trim()
           ? await explainDiagramDsl(
               currentDsl,
               isId ? "id" : "en",
@@ -231,6 +251,20 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
             </button>
             <button
               type="button"
+              onClick={() => {
+                setMode("image");
+                setPreview(null);
+              }}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors ${
+                mode === "image"
+                  ? "bg-accent text-white"
+                  : "text-text-muted hover:text-text"
+              }`}
+            >
+              {isId ? "Dari Gambar" : "From Image"}
+            </button>
+            <button
+              type="button"
               disabled={!currentDsl?.trim()}
               onClick={() => {
                 setMode("improve");
@@ -262,7 +296,7 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
           </div>
 
           {/* Diagram type selector */}
-          {mode === "create" && (
+          {(mode === "create" || mode === "image") && (
             <div className="flex gap-2">
               <select
                 value={diagramType}
@@ -278,6 +312,33 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
               <span className="text-[11px] text-text-muted self-center">
                 {isId ? "tipe diagram" : "diagram type"}
               </span>
+            </div>
+          )}
+
+          {/* Image Upload for Image-to-Diagram */}
+          {mode === "image" && (
+            <div className="space-y-2">
+              <label className="block border-2 border-dashed border-border hover:border-accent rounded-lg p-3 text-center cursor-pointer bg-surface-3 transition-colors">
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleImageFile(e.target.files?.[0])}
+                />
+                {imageDataUrl ? (
+                  <img
+                    src={imageDataUrl}
+                    alt="Preview"
+                    className="max-h-36 mx-auto rounded border border-border object-contain"
+                  />
+                ) : (
+                  <div className="text-xs text-text-muted py-2">
+                    {isId
+                      ? "📷 Klik untuk pilih foto sketsa / papan tulis / screenshot diagram"
+                      : "📷 Click to upload a diagram sketch, whiteboard photo, or screenshot"}
+                  </div>
+                )}
+              </label>
             </div>
           )}
 
@@ -378,7 +439,11 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
         <div className="flex items-center gap-2 px-4 py-3 border-t border-border">
           <button
             onClick={handleGenerate}
-            disabled={(mode === "create" && !description.trim()) || isGenerating}
+            disabled={
+              isGenerating ||
+              (mode === "create" && !description.trim()) ||
+              (mode === "image" && !imageDataUrl)
+            }
             className="flex-1 py-2 text-xs font-medium bg-accent hover:bg-accent-hover text-white rounded transition-colors disabled:opacity-40 flex items-center justify-center gap-1.5"
           >
             {isGenerating ? (

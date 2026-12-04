@@ -27,9 +27,12 @@ export function ShareModal({
 
   const diagramName = diagram?.name || (isId ? "Diagram Alur" : "Flow Diagram");
 
-  // Generate IFrame Snippet
+  // Generate IFrame Snippet (uses ?embed=1 for clean read-only viewer)
   const iframeSnippet = useMemo(() => {
-    return `<iframe src="${shareUrl}" width="100%" height="${embedHeight}" style="border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.25);" frameborder="0" allowfullscreen loading="lazy"></iframe>`;
+    const [base, hash] = shareUrl.split("#");
+    const sep = base.includes("?") ? "&" : "?";
+    const embedUrl = `${base}${sep}embed=1${hash ? `#${hash}` : ""}`;
+    return `<iframe src="${embedUrl}" width="100%" height="${embedHeight}" style="border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.25);" frameborder="0" allowfullscreen loading="lazy"></iframe>`;
   }, [shareUrl, embedHeight]);
 
   // Generate Markdown Badge Snippet for GitHub / Notion

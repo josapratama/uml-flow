@@ -202,6 +202,20 @@ export default {
         }),
       );
       broadcastRoom(roomId, { type: "presence", peers }, ws);
+      broadcastRoom(
+        roomId,
+        {
+          type: "chat",
+          id: `sys_${Date.now()}`,
+          senderId: "system",
+          senderName: "System",
+          color: "#64748b",
+          text: `${ws.data.name} bergabung ke room`,
+          isSystem: true,
+          timestamp: new Date().toISOString(),
+        },
+        ws,
+      );
     },
     message(ws: import("bun").ServerWebSocket<CollabData>, raw: string | Buffer) {
       try {
@@ -209,6 +223,7 @@ export default {
           type?: string;
           code?: string;
           nodeId?: string | null;
+          text?: string;
         };
         if (msg.type === "sync" && typeof msg.code === "string") {
           const { roomId, peerId, name } = ws.data;
@@ -230,6 +245,17 @@ export default {
             type: "presence",
             peers: getRoomPeers(ws.data.roomId),
           }, ws);
+        } else if (msg.type === "chat" && typeof msg.text === "string" && msg.text.trim()) {
+          broadcastRoom(ws.data.roomId, {
+            type: "chat",
+            id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            senderId: ws.data.peerId,
+            senderName: ws.data.name,
+            color: ws.data.color,
+            text: msg.text.trim().slice(0, 500),
+            isSystem: false,
+            timestamp: new Date().toISOString(),
+          });
         }
       } catch {
         // Ignore malformed WS payloads
@@ -246,6 +272,16 @@ export default {
           roomPins.delete(roomId);
         } else {
           broadcastRoom(roomId, { type: "presence", peers: getRoomPeers(roomId) });
+          broadcastRoom(roomId, {
+            type: "chat",
+            id: `sys_${Date.now()}`,
+            senderId: "system",
+            senderName: "System",
+            color: "#64748b",
+            text: `${ws.data.name} meninggalkan room`,
+            isSystem: true,
+            timestamp: new Date().toISOString(),
+          });
         }
       }
     },

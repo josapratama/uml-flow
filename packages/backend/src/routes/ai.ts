@@ -117,7 +117,11 @@ function stripFences(raw: string): string {
   return cleaned;
 }
 
-async function callAiHub(systemPrompt: string, userPrompt: string, strip = true): Promise<string> {
+async function callAiHub(
+  systemPrompt: string,
+  userContent: string | Array<Record<string, unknown>>,
+  strip = true,
+): Promise<string> {
   const res = await fetch(`${AI_HUB_URL}/v1/chat/completions`, {
     method: "POST",
     headers: {
@@ -128,7 +132,7 @@ async function callAiHub(systemPrompt: string, userPrompt: string, strip = true)
       model: AI_MODEL,
       messages: [
         { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
+        { role: "user", content: userContent },
       ],
       temperature: 0.4,
       max_tokens: 1800,
@@ -233,6 +237,33 @@ aiRoutes.post("/explain", async (c) => {
     return c.json({ explanation });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "AI explanation failed";
+    return c.json({ error: msg }, 502);
+  }
+});
+
+aiRoutes.post("/from-image", async (c) => {
+  const body = await c.req
+    .json<{ imageDataUrl?: string; diagramType?: string; note?: string }>()
+    .catch(() => ({}));
+  const imageDataUrl = body.imageDataUrl?.trim();
+  if (!imageDataUrl || !imageDataUrl.startsWith("data:image/")) {
+    return c.json({ error: "Valid imageDataUrl (data:image/...) is required" }, 400);
+  }
+
+  const typeHint = body.diagramType?.trim()
+    ? `Convert this diagram sketch/image into a valid multi-line ${body.diagramType.trim()} UML Flow DSL.`
+    : "Analyze this diagram sketch/image, pick the best matching UML Flow diagram type, and convert it into valid multi-line UML Flow DSL.";
+  const extra = body.note?.trim() ? `\nAdditional note: ${body.note.trim()}` : "";
+
+  try {
+    const rawDsl = await callAiHub(SYSTEM_GUIDE, [
+      { type: "text", text: `${typeHint}${extra}` },
+      { type: "image_url", image_url: { url: imageDataUrl } },
+    ]);
+    const dsl = await ensureValidDsl(rawDsl);
+    return c.json({ dsl });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "AI image conversion failed";
     return c.json({ error: msg }, 502);
   }
 });

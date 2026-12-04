@@ -4,6 +4,7 @@ import { Toolbar } from "./features/toolbar/Toolbar";
 import { useHistory } from "./hooks/useHistory";
 import { useCollabRoom } from "./hooks/useCollabRoom";
 import { ServerVersionsModal } from "./features/ui/ServerVersionsModal";
+import { CollabChatPanel } from "./features/ui/CollabChatPanel";
 import { ToastContainer, showToast } from "./features/ui/Toast";
 import { AppDialogContainer } from "./features/ui/AppDialog";
 import { StatusBar } from "./features/ui/StatusBar";
@@ -1252,9 +1253,12 @@ export default function App(props: AppProps = {}) {
   const selectedNode =
     diagram?.nodes.find((n) => n.id === selectedNodeId) || null;
 
+  const isEmbed = (window.location.search + window.location.hash).includes("embed=1");
+
   return (
     <div ref={appRef} className="fixed inset-0 flex flex-col w-full h-full overflow-hidden">
-      <Toolbar
+      {!isEmbed && (
+        <Toolbar
         mode={mode}
         onModeChange={setMode}
         onCompile={() => handleCompile()}
@@ -1333,8 +1337,10 @@ export default function App(props: AppProps = {}) {
         onToggleCollab={handleToggleCollab}
         onOpenTab={handleOpenTab}
       />
+      )}
 
       {/* Diagram Tabs: Always visible so users can seamlessly switch & manage multiple diagrams */}
+      {!isEmbed && (
       <DiagramTabs
         tabs={tabs}
         activeId={activeTabId}
@@ -1346,9 +1352,10 @@ export default function App(props: AppProps = {}) {
         onClose={handleCloseTab}
         onRename={handleRenameTab}
       />
+      )}
 
       <AppWorkspace
-        mode={mode}
+        mode={isEmbed ? "visual" : mode}
         showHistory={showHistory}
         onCloseHistory={() => setShowHistory(false)}
         undoCount={diagramHistory.historyLength || 0}
@@ -1556,6 +1563,25 @@ export default function App(props: AppProps = {}) {
           showToast(isId ? "Versi diagram berhasil dipulihkan" : "Diagram version restored", "success");
         }}
       />
+
+      {collabRoom && !isEmbed && (
+        <CollabChatPanel
+          peers={collab.peers}
+          messages={collab.chatMessages}
+          onSend={collab.sendChat}
+        />
+      )}
+
+      {isEmbed && (
+        <a
+          href={window.location.href.replace(/([?&])embed=1(&|$)/, "$1").replace(/[?&]$/, "")}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="fixed bottom-3 right-3 z-40 px-2.5 py-1 rounded-full bg-surface-2/90 border border-border text-[11px] font-medium text-text-muted hover:text-text shadow-md backdrop-blur-sm"
+        >
+          ⚡ UML Flow ↗
+        </a>
+      )}
 
       <ToastContainer />
       <AppDialogContainer />

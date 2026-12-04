@@ -371,6 +371,28 @@ export async function explainDiagramDsl(
   return data.explanation;
 }
 
+/**
+ * Convert a diagram sketch or whiteboard image (data:image/... URL) into UML Flow DSL.
+ */
+export async function generateDiagramFromImage(
+  imageDataUrl: string,
+  diagramType?: string,
+  note?: string,
+): Promise<string> {
+  const res = await fetch("/api/ai/from-image", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ imageDataUrl, diagramType, note }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || `AI Error (${res.status})`);
+  }
+  const data = (await res.json()) as { dsl?: string };
+  if (!data.dsl) throw new Error("AI Hub returned empty DSL");
+  return stripMarkdownFences(data.dsl);
+}
+
 /** Simple fallback diagram generation based on keywords and requested type. */
 function generateFallback(description: string, requestedType?: string): string {
   const type = requestedType?.toLowerCase().trim() || "class";
