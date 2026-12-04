@@ -80,7 +80,7 @@ export function ToolsMenu({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1.5 w-64 bg-surface-2 border border-border rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in zoom-in-95 duration-100 divide-y divide-border/60">
+        <div className="fixed sm:absolute right-2 sm:right-0 top-12 sm:top-full mt-1.5 w-64 max-w-[calc(100vw-16px)] max-h-[min(560px,calc(100vh-76px))] overflow-y-auto custom-scrollbar bg-surface-2 border border-border rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in zoom-in-95 duration-100 divide-y divide-border/60">
           {/* Section: Diagnostics & Simulation */}
           <div className="py-1">
             <div className="px-2 py-1 text-[10px] font-semibold text-text-muted uppercase tracking-wider">
