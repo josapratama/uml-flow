@@ -22,8 +22,10 @@ function Root() {
     if (
       rawHash.includes("share=") ||
       rawHash.includes("code=") ||
+      rawHash.includes("collab=") ||
       search.includes("share=") ||
-      search.includes("code=")
+      search.includes("code=") ||
+      search.includes("collab=")
     ) {
       return "editor";
     }

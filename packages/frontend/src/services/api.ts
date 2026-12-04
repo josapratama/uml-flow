@@ -143,4 +143,39 @@ export const api = {
     });
     return res.ok;
   },
+
+  async getDiagramVersions(
+    id: string,
+  ): Promise<
+    Array<{
+      versionId: string;
+      savedAt: string;
+      version: number;
+      nodeCount: number;
+      edgeCount: number;
+    }>
+  > {
+    const res = await fetch(
+      `${BASE_URL}/diagrams/${encodeURIComponent(id)}/versions`,
+      { headers: { "x-client-id": getClientId() } },
+    );
+    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    const data = (await res.json()) as { versions?: any[] };
+    return data.versions || [];
+  },
+
+  async restoreDiagramVersion(
+    id: string,
+    versionId: string,
+  ): Promise<Diagram> {
+    const res = await fetch(
+      `${BASE_URL}/diagrams/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`,
+      {
+        method: "POST",
+        headers: { "x-client-id": getClientId() },
+      },
+    );
+    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    return res.json();
+  },
 };

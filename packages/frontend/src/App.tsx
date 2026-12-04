@@ -2,6 +2,8 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import type { Diagram, DiagramType } from "@uml-editor/shared";
 import { Toolbar } from "./features/toolbar/Toolbar";
 import { useHistory } from "./hooks/useHistory";
+import { useCollabRoom } from "./hooks/useCollabRoom";
+import { ServerVersionsModal } from "./features/ui/ServerVersionsModal";
 import { ToastContainer, showToast } from "./features/ui/Toast";
 import { AppDialogContainer } from "./features/ui/AppDialog";
 import { StatusBar } from "./features/ui/StatusBar";
@@ -153,6 +155,11 @@ export default function App(props: AppProps = {}) {
   const [showMetrics, setShowMetrics] = useState(false);
   const [showSimulator, setShowSimulator] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showServerVersions, setShowServerVersions] = useState(false);
+  const [collabRoom, setCollabRoom] = useState<string | null>(() => {
+    const m = (window.location.search + window.location.hash).match(/collab=([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : null;
+  });
   const [shareUrl, setShareUrl] = useState("");
   const [templates, setTemplates] = useState<DiagramTemplate[]>(() =>
     loadTemplates()
@@ -160,13 +167,47 @@ export default function App(props: AppProps = {}) {
 
   const diagram = diagramHistory.state;
 
+  // --- Real-Time Collaboration ---
+  const handleRemoteCode = useCallback((remoteCode: string) => {
+    setCode(remoteCode);
+  }, []);
+
+  const collab = useCollabRoom({
+    roomId: collabRoom,
+    code,
+    onRemoteCode: handleRemoteCode,
+  });
+
+  const handleToggleCollab = useCallback(() => {
+    if (collabRoom) {
+      setCollabRoom(null);
+      window.history.replaceState(null, "", "/#editor");
+      showToast(isId ? "Keluar dari room kolaborasi" : "Left collaboration room", "info");
+      return;
+    }
+    const newRoom = "room_" + Math.random().toString(36).slice(2, 8);
+    setCollabRoom(newRoom);
+    const inviteUrl = `${window.location.origin}/?collab=${newRoom}#editor`;
+    window.history.replaceState(null, "", `/?collab=${newRoom}#editor`);
+    navigator.clipboard?.writeText(inviteUrl).catch(() => {});
+    showToast(
+      isId
+        ? "Room kolaborasi aktif! Link undangan disalin ke clipboard."
+        : "Collab room active! Invite link copied to clipboard.",
+      "success",
+    );
+  }, [collabRoom, isId]);
+
   // --- Diagram actions ---
   const actions = useDiagramActions(diagram, diagramHistory, snapEnabled);
 
   // --- Persist & Auto-Sync Active Tab Metadata ---
   useEffect(() => {
     storage.saveCode(code);
-  }, [code]);
+    if (collabRoom) {
+      collab.broadcastCode(code);
+    }
+  }, [code, collabRoom, collab.broadcastCode]);
   useEffect(() => {
     storage.saveCurrent(diagram);
     const currentTabId = activeTabIdRef.current;
@@ -1243,6 +1284,11 @@ export default function App(props: AppProps = {}) {
         diagramName={diagram?.name || "Untitled"}
         tabs={tabs}
         activeTabId={activeTabId}
+        onOpenServerVersions={() => setShowServerVersions(true)}
+        collabRoom={collabRoom}
+        collabPeersCount={collab.peers.length}
+        collabConnected={collab.connected}
+        onToggleCollab={handleToggleCollab}
         onOpenTab={handleOpenTab}
       />
 
@@ -1455,6 +1501,17 @@ export default function App(props: AppProps = {}) {
         onNewDiagram={handleNewTab}
         canUndo={diagramHistory.canUndo}
         canRedo={diagramHistory.canRedo}
+      />
+
+      <ServerVersionsModal
+        isOpen={showServerVersions}
+        onClose={() => setShowServerVersions(false)}
+        diagram={diagram}
+        onRestore={(restored) => {
+          diagramHistory.set(restored);
+          api.exportDiagram(restored, { format: "dsl" }).then((dsl) => setCode(dsl)).catch(() => {});
+          showToast(isId ? "Versi diagram berhasil dipulihkan" : "Diagram version restored", "success");
+        }}
       />
 
       <ToastContainer />

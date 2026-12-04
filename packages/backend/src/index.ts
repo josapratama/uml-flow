@@ -98,9 +98,113 @@ if (distDir) {
   );
 }
 
+// Real-time collaboration WebSocket rooms
+interface CollabData {
+  roomId: string;
+  peerId: string;
+  name: string;
+}
+
+const collabRooms = new Map<string, Set<import("bun").ServerWebSocket<CollabData>>>();
+const roomLatestCode = new Map<string, string>();
+
+function getRoomPeers(roomId: string): Array<{ peerId: string; name: string }> {
+  const set = collabRooms.get(roomId);
+  if (!set) return [];
+  return [...set].map((ws) => ({ peerId: ws.data.peerId, name: ws.data.name }));
+}
+
+function broadcastRoom(
+  roomId: string,
+  payload: Record<string, unknown>,
+  exclude?: import("bun").ServerWebSocket<CollabData>,
+): void {
+  const set = collabRooms.get(roomId);
+  if (!set) return;
+  const raw = JSON.stringify(payload);
+  for (const client of set) {
+    if (client !== exclude && client.readyState === 1) {
+      client.send(raw);
+    }
+  }
+}
+
 // Start server
 const port = Number(process.env.PORT) || 3001;
 
-export default { port, fetch: app.fetch };
+export default {
+  port,
+  fetch(req: Request, server: import("bun").Server<CollabData>) {
+    const url = new URL(req.url);
+    if (url.pathname === "/ws/collab") {
+      const roomId = (url.searchParams.get("room") || "default").slice(0, 64);
+      const peerId = (url.searchParams.get("peerId") || Math.random().toString(36).slice(2, 8)).slice(0, 40);
+      const name = (url.searchParams.get("name") || "Guest").slice(0, 40);
+      if (server.upgrade(req, { data: { roomId, peerId, name } })) {
+        return undefined;
+      }
+      return new Response("WebSocket upgrade failed", { status: 400 });
+    }
+    return app.fetch(req, server);
+  },
+  websocket: {
+    open(ws: import("bun").ServerWebSocket<CollabData>) {
+      const { roomId } = ws.data;
+      let set = collabRooms.get(roomId);
+      if (!set) {
+        set = new Set();
+        collabRooms.set(roomId, set);
+      }
+      set.add(ws);
+      const peers = getRoomPeers(roomId);
+      ws.send(
+        JSON.stringify({
+          type: "welcome",
+          code: roomLatestCode.get(roomId) ?? null,
+          peers,
+        }),
+      );
+      broadcastRoom(roomId, { type: "presence", peers }, ws);
+    },
+    message(ws: import("bun").ServerWebSocket<CollabData>, raw: string | Buffer) {
+      try {
+        const msg = JSON.parse(typeof raw === "string" ? raw : raw.toString()) as {
+          type?: string;
+          code?: string;
+        };
+        if (msg.type === "sync" && typeof msg.code === "string") {
+          const { roomId, peerId, name } = ws.data;
+          roomLatestCode.set(roomId, msg.code);
+          broadcastRoom(
+            roomId,
+            {
+              type: "sync",
+              code: msg.code,
+              senderId: peerId,
+              senderName: name,
+              peers: getRoomPeers(roomId),
+            },
+            ws,
+          );
+        }
+      } catch {
+        // Ignore malformed WS payloads
+      }
+    },
+    close(ws: import("bun").ServerWebSocket<CollabData>) {
+      const { roomId } = ws.data;
+      const set = collabRooms.get(roomId);
+      if (set) {
+        set.delete(ws);
+        if (set.size === 0) {
+          collabRooms.delete(roomId);
+          roomLatestCode.delete(roomId);
+        } else {
+          broadcastRoom(roomId, { type: "presence", peers: getRoomPeers(roomId) });
+        }
+      }
+    },
+  },
+};
 
 console.log(`🚀 UML Editor API running on http://localhost:${port}`);

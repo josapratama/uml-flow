@@ -81,6 +81,11 @@ interface ToolbarProps {
   onNewDiagram?: () => void;
   onNavigateHome?: () => void;
   onApplyPalette?: (palette: { bg: string; border: string; font: string; name: string }) => void;
+  onOpenServerVersions?: () => void;
+  collabRoom?: string | null;
+  collabPeersCount?: number;
+  collabConnected?: boolean;
+  onToggleCollab?: () => void;
 }
 
 export function Toolbar(props: ToolbarProps) {
@@ -140,6 +145,11 @@ export function Toolbar(props: ToolbarProps) {
     onNewDiagram,
     onNavigateHome,
     onApplyPalette,
+    onOpenServerVersions,
+    collabRoom,
+    collabPeersCount = 0,
+    collabConnected = false,
+    onToggleCollab,
   } = props;
   const { t, locale } = useI18n();
   const [authUser, setAuthUser] = React.useState<AuthHubUser | null>(() =>
@@ -359,6 +369,48 @@ export function Toolbar(props: ToolbarProps) {
           onApplyPalette={onApplyPalette}
           hasDiagram={hasDiagram}
         />
+
+        {/* Server Version History */}
+        {onOpenServerVersions && (
+          <button
+            type="button"
+            onClick={onOpenServerVersions}
+            disabled={!hasDiagram}
+            title={locale === "id" ? "Riwayat Versi Server" : "Server Version History"}
+            className="h-8 px-2 rounded-lg border bg-surface-3 border-border text-text-muted hover:text-text hover:bg-surface text-xs transition-colors disabled:opacity-40 shrink-0"
+          >
+            🕒
+          </button>
+        )}
+
+        {/* Real-Time Collab Room */}
+        {onToggleCollab && (
+          <button
+            type="button"
+            onClick={onToggleCollab}
+            title={
+              collabRoom
+                ? locale === "id"
+                  ? `Room Collab aktif (${collabPeersCount} online) — Klik untuk keluar`
+                  : `Collab room active (${collabPeersCount} online) — Click to leave`
+                : locale === "id"
+                  ? "Mulai Kolaborasi Real-Time (salin link room)"
+                  : "Start Real-Time Collaboration (copy room link)"
+            }
+            className={`h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1 shrink-0 ${
+              collabRoom
+                ? collabConnected
+                  ? "bg-indigo-500/15 border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/25"
+                  : "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                : "bg-surface-3 border-border text-text-muted hover:text-text hover:bg-surface"
+            }`}
+          >
+            <span>🤝</span>
+            <span className="hidden xl:inline">
+              {collabRoom ? `${collabPeersCount} online` : "Collab"}
+            </span>
+          </button>
+        )}
 
         {/* AuthHub Cloud Sync */}
         <button

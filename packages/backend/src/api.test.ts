@@ -58,6 +58,44 @@ describe("diagram storage access control", () => {
       })).status,
     ).toBe(400);
   });
+
+  test("records version snapshots on update and restores prior version", async () => {
+    const v1Body = JSON.stringify({
+      id: "d_ver",
+      name: "V1",
+      type: "flowchart",
+      nodes: [{ id: "n1", label: "One", type: "process", x: 0, y: 0, width: 100, height: 50 }],
+      edges: [],
+    });
+    expect((await call("/", { method: "POST", client: "alice", body: v1Body })).status).toBe(201);
+
+    const v2Body = JSON.stringify({
+      id: "d_ver",
+      name: "V2",
+      type: "flowchart",
+      nodes: [
+        { id: "n1", label: "One", type: "process", x: 0, y: 0, width: 100, height: 50 },
+        { id: "n2", label: "Two", type: "process", x: 0, y: 80, width: 100, height: 50 },
+      ],
+      edges: [],
+    });
+    expect((await call("/d_ver", { method: "PUT", client: "alice", body: v2Body })).status).toBe(200);
+
+    const versRes = await call("/d_ver/versions", { client: "alice" });
+    expect(versRes.status).toBe(200);
+    const { versions } = (await versRes.json()) as { versions: Array<{ versionId: string; nodeCount: number }> };
+    expect(versions.length).toBe(1);
+    expect(versions[0].nodeCount).toBe(1);
+
+    const restoreRes = await call(`/d_ver/versions/${versions[0].versionId}/restore`, {
+      method: "POST",
+      client: "alice",
+    });
+    expect(restoreRes.status).toBe(200);
+    const restored = (await restoreRes.json()) as { name: string; nodes: unknown[] };
+    expect(restored.name).toBe("V1");
+    expect(restored.nodes.length).toBe(1);
+  });
 });
 
 describe("rate limiter", () => {
