@@ -225,14 +225,16 @@ export function Toolbar(props: ToolbarProps) {
           hasDiagram={hasDiagram}
         />
 
-        {/* Active Diagram Type Badge */}
-        <DiagramTypeBadge
-          currentType={diagramType}
-          onSelectType={onSelectDiagramType || (() => { })}
-          tabs={tabs}
-          activeTabId={activeTabId}
-          onOpenTab={onOpenTab}
-        />
+        {/* Active Diagram Type Badge (hidden on <640px to keep 360px mobile bar unclipped) */}
+        <div className="hidden sm:block">
+          <DiagramTypeBadge
+            currentType={diagramType}
+            onSelectType={onSelectDiagramType || (() => { })}
+            tabs={tabs}
+            activeTabId={activeTabId}
+            onOpenTab={onOpenTab}
+          />
+        </div>
 
         {/* Samples Custom Dropdown (Visible on 2xl and above to prevent crowding on laptops) */}
         <div className="hidden 2xl:block">
@@ -385,7 +387,7 @@ export function Toolbar(props: ToolbarProps) {
                   ? "Mulai Kolaborasi Real-Time (salin link room)"
                   : "Start Real-Time Collaboration (copy room link)"
             }
-            className={`h-8 px-2 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1 shrink-0 whitespace-nowrap ${
+            className={`hidden sm:flex h-8 px-2 rounded-lg border text-xs font-medium transition-colors items-center gap-1 shrink-0 whitespace-nowrap ${
               collabRoom
                 ? collabConnected
                   ? "bg-indigo-500/15 border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/25"
@@ -412,7 +414,7 @@ export function Toolbar(props: ToolbarProps) {
                 ? "Sinkronkan diagram dengan AuthHub SSO"
                 : "Sync diagrams with AuthHub SSO"
           }
-          className={`h-8 px-2 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1 shrink-0 whitespace-nowrap ${
+          className={`hidden sm:flex h-8 px-2 rounded-lg border text-xs font-medium transition-colors items-center gap-1 shrink-0 whitespace-nowrap ${
             authUser
               ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
               : "bg-surface-3 border-border text-text-muted hover:text-text hover:bg-surface"

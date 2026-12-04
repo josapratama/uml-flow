@@ -37,10 +37,10 @@ export function StatusBar({
   const messageCount = diagram.messages?.length || 0;
 
   return (
-    <div className="h-6 bg-surface flex items-center justify-between px-3 text-[10px] text-text-muted border-t border-border shrink-0">
-      <div className="flex items-center gap-3">
+    <div className="h-7 bg-surface flex items-center justify-between px-2.5 sm:px-3 text-[10px] text-text-muted border-t border-border shrink-0 whitespace-nowrap overflow-hidden gap-2">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <span className="text-accent font-medium">{diagram.type}</span>
-        <span>{diagram.name}</span>
+        <span className="hidden sm:inline truncate max-w-[140px]">{diagram.name}</span>
         <span className="opacity-50">|</span>
         {diagram.type === "sequence" ? (
           <span>
@@ -54,7 +54,7 @@ export function StatusBar({
         <span className="opacity-50">|</span>
         <button
           onClick={onOpenMetrics}
-          className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
+          className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer shrink-0 ${
             warnings.length === 0
               ? "bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
               : "bg-amber-500/10 text-amber-500 hover:bg-amber-500/20"
@@ -79,11 +79,11 @@ export function StatusBar({
           </span>
         </button>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {onSnapToggle !== undefined && (
           <button
             onClick={onSnapToggle}
-            className={`flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+            className={`hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
               snapEnabled
                 ? "text-accent bg-accent/10 hover:bg-accent/20 font-medium"
                 : "text-text-muted hover:text-text hover:bg-surface-3"

@@ -300,7 +300,6 @@ export function Canvas({
   const handleTouchMove = useCallback(
     (e: React.TouchEvent<SVGSVGElement>) => {
       if (e.touches.length === 2 && touchStateRef.current) {
-        if (e.cancelable) e.preventDefault();
         const t1 = e.touches[0];
         const t2 = e.touches[1];
         const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
@@ -836,25 +835,27 @@ export function Canvas({
       {/* Minimap */}
       {(diagram.nodes.length > 3 ||
         (diagram.participants?.length ?? 0) > 2) && (
-          <Minimap
-            diagram={diagram}
-            viewOffsetX={view.offsetX}
-            viewOffsetY={view.offsetY}
-            viewScale={view.scale}
-            containerWidth={svgRef.current?.clientWidth || 800}
-            containerHeight={svgRef.current?.clientHeight || 600}
-            theme={canvasTheme}
-            onPanTo={(worldX, worldY) => {
-              const w = svgRef.current?.clientWidth || 800;
-              const h = svgRef.current?.clientHeight || 600;
-              setView((v) => ({
-                ...v,
-                offsetX: w / 2 - worldX * v.scale,
-                offsetY: h / 2 - worldY * v.scale,
-              }));
-            }}
-            onZoomToFit={zoomToFit}
-          />
+          <div className="hidden md:block">
+            <Minimap
+              diagram={diagram}
+              viewOffsetX={view.offsetX}
+              viewOffsetY={view.offsetY}
+              viewScale={view.scale}
+              containerWidth={svgRef.current?.clientWidth || 800}
+              containerHeight={svgRef.current?.clientHeight || 600}
+              theme={canvasTheme}
+              onPanTo={(worldX, worldY) => {
+                const w = svgRef.current?.clientWidth || 800;
+                const h = svgRef.current?.clientHeight || 600;
+                setView((v) => ({
+                  ...v,
+                  offsetX: w / 2 - worldX * v.scale,
+                  offsetY: h / 2 - worldY * v.scale,
+                }));
+              }}
+              onZoomToFit={zoomToFit}
+            />
+          </div>
         )}
 
       {/* Align toolbar for multi-select */}
@@ -871,6 +872,7 @@ export function Canvas({
         className="w-full h-full canvas-svg-element"
         style={{
           backgroundColor: canvasTheme === "dark" ? "#12121f" : "#f8fafc",
+          touchAction: "none",
         }}
         onMouseDown={handleMouseDown}
         onMouseMove={(e) => {

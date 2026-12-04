@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import type { Diagram, DiagramNode, Position } from "@uml-editor/shared";
 import { snapToGrid } from "../../../hooks/useSnapToGrid";
 import { getVisualSize } from "../nodes/getVisualSize";
@@ -472,25 +472,34 @@ export function useCanvasHandlers(deps: HandlerDeps) {
     ],
   );
 
-  const handleWheel = useCallback(
-    (e: React.WheelEvent<SVGSVGElement>) => {
+  const viewRef = useRef(view);
+  viewRef.current = view;
+
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const onNativeWheel = (e: WheelEvent) => {
       e.preventDefault();
+      const curView = viewRef.current;
       const d = e.deltaY > 0 ? 0.9 : 1.1;
-      const ns = Math.max(0.2, Math.min(3, view.scale * d));
-      const rect = svgRef.current?.getBoundingClientRect();
-      if (rect) {
-        const mx = e.clientX - rect.left,
-          my = e.clientY - rect.top;
-        const sc = ns / view.scale;
-        setView({
-          scale: ns,
-          offsetX: mx - (mx - view.offsetX) * sc,
-          offsetY: my - (my - view.offsetY) * sc,
-        });
-      }
-    },
-    [view, svgRef, setView],
-  );
+      const ns = Math.max(0.2, Math.min(3, curView.scale * d));
+      const rect = el.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const sc = ns / curView.scale;
+      setView({
+        scale: ns,
+        offsetX: mx - (mx - curView.offsetX) * sc,
+        offsetY: my - (my - curView.offsetY) * sc,
+      });
+    };
+    el.addEventListener("wheel", onNativeWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onNativeWheel);
+  }, [svgRef, setView]);
+
+  const handleWheel = useCallback((_e: React.WheelEvent<SVGSVGElement>) => {
+    // Handled via non-passive native wheel listener above
+  }, []);
 
   return { handleMouseDown, handleMouseMove, handleMouseUp, handleWheel };
 }

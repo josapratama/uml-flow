@@ -192,7 +192,7 @@ export function CanvasControls({
       )}
 
       {onCopyPNG && (
-        <>
+        <div className="hidden sm:flex items-center gap-1">
           <div className="w-px h-4 bg-border/60 mx-0.5" />
           <button
             onClick={onCopyPNG}
@@ -206,13 +206,13 @@ export function CanvasControls({
             <span>📋</span>
             <span className="text-[10px] hidden sm:inline">PNG</span>
           </button>
-        </>
+        </div>
       )}
 
       {onCopySVG && (
         <button
           onClick={onCopySVG}
-          className={`h-7 px-2 flex items-center justify-center gap-1 rounded-lg text-xs font-medium transition-all ${
+          className={`hidden sm:flex h-7 px-2 items-center justify-center gap-1 rounded-lg text-xs font-medium transition-all ${
             canvasTheme === "dark"
               ? "hover:bg-surface-3 text-text"
               : "hover:bg-slate-100 text-slate-700"
@@ -227,7 +227,7 @@ export function CanvasControls({
       {onToggleWatermark && (
         <button
           onClick={onToggleWatermark}
-          className={`h-7 px-2 flex items-center justify-center gap-1 rounded-lg text-xs font-medium transition-all ${
+          className={`hidden md:flex h-7 px-2 items-center justify-center gap-1 rounded-lg text-xs font-medium transition-all ${
             showWatermark
               ? "bg-accent/20 text-accent font-semibold border border-accent/40 shadow-2xs"
               : canvasTheme === "dark"
@@ -261,7 +261,7 @@ export function CanvasControls({
       {onOpenShortcuts && (
         <button
           onClick={onOpenShortcuts}
-          className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs font-mono transition-colors ${
+          className={`hidden sm:flex w-7 h-7 items-center justify-center rounded-lg text-xs font-mono transition-colors ${
             canvasTheme === "dark"
               ? "hover:bg-surface-3 text-text opacity-70 hover:opacity-100"
               : "hover:bg-slate-100 text-slate-700 opacity-70 hover:opacity-100"

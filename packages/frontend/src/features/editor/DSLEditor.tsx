@@ -166,28 +166,29 @@ export function DSLEditor({
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex justify-between items-center px-3 py-1.5 bg-surface-2 border-b border-border select-none h-8">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-accent" />
-          <span className="text-xs text-text font-semibold">{t("editor.dslSource")}</span>
-          <span className="text-[10px] text-text-muted/60 font-mono">
+      <div className="flex justify-between items-center px-3 py-1.5 bg-surface-2 border-b border-border select-none h-8 gap-2">
+        <div className="flex items-center gap-2 whitespace-nowrap min-w-0">
+          <span className="w-2 h-2 rounded-full bg-accent shrink-0" />
+          <span className="text-xs text-text font-semibold truncate">{t("editor.dslSource")}</span>
+          <span className="hidden sm:inline text-[10px] text-text-muted/60 font-mono">
             ({lineCount} {t("editor.lines")})
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap">
           {onSyncToCode && (
             <button
               onClick={onSyncToCode}
               title={t("editor.syncFromCanvasTooltip")}
-              className="px-2 py-0.5 text-[10px] font-medium rounded bg-surface-3 hover:bg-surface-4 text-text-muted hover:text-text border border-border transition-colors flex items-center gap-1 active:scale-95"
+              className="px-2 py-0.5 text-[10px] font-medium rounded bg-surface-3 hover:bg-surface-4 text-text-muted hover:text-text border border-border transition-colors flex items-center gap-1 active:scale-95 whitespace-nowrap"
             >
               <span>⟳</span>
-              <span>{t("editor.syncFromCanvas")}</span>
+              <span className="hidden sm:inline">{t("editor.syncFromCanvas")}</span>
+              <span className="sm:hidden">Sinkron</span>
             </button>
           )}
           {errors.length > 0 && (
             <>
-              <span className="text-[10px] font-semibold text-error bg-error/15 px-1.5 py-0.5 rounded border border-error/30">
+              <span className="text-[10px] font-semibold text-error bg-error/15 px-1.5 py-0.5 rounded border border-error/30 whitespace-nowrap">
                 {errors.length} {errors.length === 1 ? t("editor.errorSingle") : t("editor.errors")}
               </span>
               <button
@@ -195,13 +196,13 @@ export function DSLEditor({
                 onClick={handleAiFix}
                 disabled={aiFixing}
                 title="Perbaiki syntax error DSL dengan AI Hub"
-                className="px-2 py-0.5 text-[10px] font-semibold rounded bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 transition-colors disabled:opacity-50"
+                className="px-2 py-0.5 text-[10px] font-semibold rounded bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 transition-colors disabled:opacity-50 whitespace-nowrap"
               >
-                {aiFixing ? "⏳ Memperbaiki..." : "✨ Perbaiki AI"}
+                {aiFixing ? "⏳..." : "✨ Perbaiki AI"}
               </button>
             </>
           )}
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-3 text-text-muted border border-border/50">
+          <span className="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-3 text-text-muted border border-border/50">
             Ctrl+Enter
           </span>
         </div>
