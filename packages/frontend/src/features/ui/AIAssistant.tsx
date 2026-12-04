@@ -91,37 +91,37 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
         mode === "spec" && currentDsl?.trim()
           ? await generateSpecFromDsl(currentDsl, isId ? "id" : "en")
           : mode === "image" && imageDataUrl
-          ? await generateDiagramFromImage(
+            ? await generateDiagramFromImage(
               imageDataUrl,
               diagramType || undefined,
               description.trim() || undefined,
             )
-          : mode === "explain" && currentDsl?.trim()
-          ? await explainDiagramDsl(
-              currentDsl,
-              isId ? "id" : "en",
-              apiKey || undefined,
-              apiKey && endpoint ? endpoint : undefined,
-              model || undefined,
-            )
-          : mode === "improve" && currentDsl?.trim()
-            ? await improveDiagramDsl(
+            : mode === "explain" && currentDsl?.trim()
+              ? await explainDiagramDsl(
                 currentDsl,
-                description.trim() ||
-                  (isId
-                    ? "Perbaiki sintaks dan lengkapi relasi diagram ini"
-                    : "Fix syntax errors and complete missing relationships"),
+                isId ? "id" : "en",
                 apiKey || undefined,
                 apiKey && endpoint ? endpoint : undefined,
                 model || undefined,
               )
-            : await generateDiagramFromDescription(
-                description,
-                diagramType || undefined,
-                apiKey || undefined,
-                apiKey && endpoint ? endpoint : undefined,
-                model || undefined,
-              );
+              : mode === "improve" && currentDsl?.trim()
+                ? await improveDiagramDsl(
+                  currentDsl,
+                  description.trim() ||
+                  (isId
+                    ? "Perbaiki sintaks dan lengkapi relasi diagram ini"
+                    : "Fix syntax errors and complete missing relationships"),
+                  apiKey || undefined,
+                  apiKey && endpoint ? endpoint : undefined,
+                  model || undefined,
+                )
+                : await generateDiagramFromDescription(
+                  description,
+                  diagramType || undefined,
+                  apiKey || undefined,
+                  apiKey && endpoint ? endpoint : undefined,
+                  model || undefined,
+                );
       setPreview(dsl);
     } catch (e) {
       setError(e instanceof Error ? e.message : isId ? "Gagal memproses permintaan AI" : "AI request failed");
@@ -244,11 +244,10 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
                 setMode("create");
                 setPreview(null);
               }}
-              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors ${
-                mode === "create"
-                  ? "bg-accent text-white"
-                  : "text-text-muted hover:text-text"
-              }`}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors ${mode === "create"
+                ? "bg-accent text-white"
+                : "text-text-muted hover:text-text"
+                }`}
             >
               {isId ? "Buat Baru" : "Create New"}
             </button>
@@ -258,11 +257,10 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
                 setMode("image");
                 setPreview(null);
               }}
-              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors ${
-                mode === "image"
-                  ? "bg-accent text-white"
-                  : "text-text-muted hover:text-text"
-              }`}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors ${mode === "image"
+                ? "bg-accent text-white"
+                : "text-text-muted hover:text-text"
+                }`}
             >
               {isId ? "Dari Gambar" : "From Image"}
             </button>
@@ -273,11 +271,10 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
                 setMode("improve");
                 setPreview(null);
               }}
-              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${
-                mode === "improve"
-                  ? "bg-accent text-white"
-                  : "text-text-muted hover:text-text"
-              }`}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${mode === "improve"
+                ? "bg-accent text-white"
+                : "text-text-muted hover:text-text"
+                }`}
             >
               {isId ? "Perbaiki DSL" : "Improve DSL"}
             </button>
@@ -288,11 +285,10 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
                 setMode("explain");
                 setPreview(null);
               }}
-              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${
-                mode === "explain"
-                  ? "bg-accent text-white"
-                  : "text-text-muted hover:text-text"
-              }`}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${mode === "explain"
+                ? "bg-accent text-white"
+                : "text-text-muted hover:text-text"
+                }`}
             >
               {isId ? "Jelaskan" : "Explain"}
             </button>
@@ -303,11 +299,10 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
                 setMode("spec");
                 setPreview(null);
               }}
-              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${
-                mode === "spec"
-                  ? "bg-accent text-white"
-                  : "text-text-muted hover:text-text"
-              }`}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${mode === "spec"
+                ? "bg-accent text-white"
+                : "text-text-muted hover:text-text"
+                }`}
             >
               {isId ? "Spec / Prompt" : "Spec"}
             </button>

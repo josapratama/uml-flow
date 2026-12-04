@@ -34,6 +34,8 @@ export interface AppWorkspaceProps {
   actions: any;
   selectedNodeId: string | null;
   remoteNodeSelections?: Record<string, { name: string; color: string }>;
+  remoteCursors?: Record<string, { peerId: string; name: string; color: string; x: number; y: number }>;
+  onCursorMove?: (x: number, y: number) => void;
   onNodeSelect: (id: string | null) => void;
   selectedEdgeId: string | null;
   onEdgeSelect: (id: string | null) => void;
@@ -93,6 +95,8 @@ export function AppWorkspace(props: AppWorkspaceProps) {
     actions,
     selectedNodeId,
     remoteNodeSelections,
+    remoteCursors,
+    onCursorMove,
     onNodeSelect,
     selectedEdgeId,
     onEdgeSelect,
@@ -200,6 +204,8 @@ export function AppWorkspace(props: AppWorkspaceProps) {
               onDragEnd={onDragEnd}
               selectedNodeId={selectedNodeId}
               remoteNodeSelections={remoteNodeSelections}
+              remoteCursors={remoteCursors}
+              onCursorMove={onCursorMove}
               selectedEdgeId={selectedEdgeId}
               selectedEdgeIds={selectedEdgeIds}
               onEdgeShiftSelect={onEdgeShiftSelect}

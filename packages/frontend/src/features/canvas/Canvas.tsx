@@ -89,6 +89,8 @@ interface CanvasProps {
   ) => void;
   selectedNodeId: string | null;
   remoteNodeSelections?: Record<string, { name: string; color: string }>;
+  remoteCursors?: Record<string, { peerId: string; name: string; color: string; x: number; y: number }>;
+  onCursorMove?: (x: number, y: number) => void;
   selectedEdgeId: string | null;
   selectedEdgeIds?: Set<string>;
   canvasTheme: CanvasTheme;
@@ -153,6 +155,8 @@ export function Canvas({
   onDistributeNodes,
   selectedNodeId,
   remoteNodeSelections,
+  remoteCursors,
+  onCursorMove,
   selectedEdgeId,
   selectedEdgeIds,
   canvasTheme,
@@ -869,7 +873,13 @@ export function Canvas({
           backgroundColor: canvasTheme === "dark" ? "#12121f" : "#f8fafc",
         }}
         onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
+        onMouseMove={(e) => {
+          handleMouseMove(e);
+          if (onCursorMove) {
+            const pt = screenToWorld(e.clientX, e.clientY);
+            onCursorMove(pt.x, pt.y);
+          }
+        }}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
         onWheel={handleWheel}
@@ -1015,6 +1025,7 @@ export function Canvas({
             canvasTheme={canvasTheme}
             view={view}
             remoteNodeSelections={remoteNodeSelections}
+            remoteCursors={remoteCursors}
             selectedNodeId={selectedNodeId}
             selectedEdgeId={selectedEdgeId}
             selectedEdgeIds={selectedEdgeIds}

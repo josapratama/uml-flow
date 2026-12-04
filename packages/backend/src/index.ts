@@ -224,6 +224,8 @@ export default {
           code?: string;
           nodeId?: string | null;
           text?: string;
+          x?: number;
+          y?: number;
         };
         if (msg.type === "sync" && typeof msg.code === "string") {
           const { roomId, peerId, name } = ws.data;
@@ -245,6 +247,19 @@ export default {
             type: "presence",
             peers: getRoomPeers(ws.data.roomId),
           }, ws);
+        } else if (msg.type === "cursor" && typeof msg.x === "number" && typeof msg.y === "number") {
+          broadcastRoom(
+            ws.data.roomId,
+            {
+              type: "cursor",
+              peerId: ws.data.peerId,
+              name: ws.data.name,
+              color: ws.data.color,
+              x: msg.x,
+              y: msg.y,
+            },
+            ws,
+          );
         } else if (msg.type === "chat" && typeof msg.text === "string" && msg.text.trim()) {
           broadcastRoom(ws.data.roomId, {
             type: "chat",

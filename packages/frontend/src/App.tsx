@@ -1375,6 +1375,8 @@ export default function App(props: AppProps = {}) {
         actions={actions}
         selectedNodeId={selectedNodeId}
         remoteNodeSelections={collab.remoteNodeSelections}
+        remoteCursors={collab.remoteCursors}
+        onCursorMove={collabRoom ? collab.broadcastCursor : undefined}
         onNodeSelect={setSelectedNodeId}
         selectedEdgeId={selectedEdgeId}
         onEdgeSelect={(id) => {

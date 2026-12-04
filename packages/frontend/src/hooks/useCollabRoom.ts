@@ -8,6 +8,14 @@ export interface CollabPeer {
   selectedNodeId?: string | null;
 }
 
+export interface CollabCursor {
+  peerId: string;
+  name: string;
+  color: string;
+  x: number;
+  y: number;
+}
+
 export interface CollabChatMessage {
   id: string;
   senderId: string;
@@ -36,6 +44,8 @@ export function useCollabRoom({
   const [connected, setConnected] = useState(false);
   const [peers, setPeers] = useState<CollabPeer[]>([]);
   const [chatMessages, setChatMessages] = useState<CollabChatMessage[]>([]);
+  const [remoteCursors, setRemoteCursors] = useState<Record<string, CollabCursor>>({});
+  const lastCursorSentRef = useRef(0);
   const wsRef = useRef<WebSocket | null>(null);
   const lastRemoteCodeRef = useRef<string | null>(null);
   const latestCodeRef = useRef(code);
@@ -74,6 +84,20 @@ export function useCollabRoom({
         };
         if (Array.isArray(msg.peers)) {
           setPeers(msg.peers);
+          const activeIds = new Set(msg.peers.map((p) => p.peerId));
+          setRemoteCursors((prev) => {
+            const next: Record<string, CollabCursor> = {};
+            for (const [k, v] of Object.entries(prev)) {
+              if (activeIds.has(k)) next[k] = v;
+            }
+            return next;
+          });
+        }
+        if (msg.type === "cursor") {
+          const cur = msg as unknown as CollabCursor;
+          if (cur.peerId && cur.peerId !== peerIdRef.current) {
+            setRemoteCursors((prev) => ({ ...prev, [cur.peerId]: cur }));
+          }
         }
         if (msg.type === "welcome") {
           if (typeof msg.code === "string" && msg.code !== latestCodeRef.current) {
@@ -100,6 +124,7 @@ export function useCollabRoom({
       setConnected(false);
       setPeers([]);
       setChatMessages([]);
+      setRemoteCursors({});
       if (!opened && onAuthError) {
         onAuthError();
       }
@@ -130,6 +155,14 @@ export function useCollabRoom({
     wsRef.current.send(JSON.stringify({ type: "chat", text }));
   }, []);
 
+  const broadcastCursor = useCallback((x: number, y: number) => {
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    const now = Date.now();
+    if (now - lastCursorSentRef.current < 80) return;
+    lastCursorSentRef.current = now;
+    wsRef.current.send(JSON.stringify({ type: "cursor", x: Math.round(x), y: Math.round(y) }));
+  }, []);
+
   const remoteNodeSelections = useMemo(() => {
     const map: Record<string, { name: string; color: string }> = {};
     for (const p of peers) {
@@ -145,8 +178,10 @@ export function useCollabRoom({
     peers,
     chatMessages,
     remoteNodeSelections,
+    remoteCursors,
     broadcastCode,
     broadcastSelection,
+    broadcastCursor,
     sendChat,
   };
 }

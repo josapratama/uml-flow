@@ -18,6 +18,7 @@ interface CanvasLayersProps {
   view: { scale: number; offsetX: number; offsetY: number };
   selectedNodeId: string | null;
   remoteNodeSelections?: Record<string, { name: string; color: string }>;
+  remoteCursors?: Record<string, { peerId: string; name: string; color: string; x: number; y: number }>;
   selectedEdgeId: string | null;
   selectedEdgeIds?: Set<string>;
   multiSelected: Set<string>;
@@ -518,6 +519,34 @@ export function CanvasLayers(props: CanvasLayersProps) {
 
       {/* Validation warning icons */}
       <ValidationOverlay diagram={diagram} onAutoRepair={onAutoRepair} />
+
+      {/* Live collaboration peer cursors */}
+      {props.remoteCursors &&
+        Object.values(props.remoteCursors).map((cur) => (
+          <g
+            key={cur.peerId}
+            transform={`translate(${cur.x}, ${cur.y})`}
+            className="pointer-events-none"
+          >
+            <path
+              d="M0,0 L0,14 L4,10.5 L7.5,16 L9.5,14.8 L6,9.5 L11,9.5 Z"
+              fill={cur.color}
+              stroke="#ffffff"
+              strokeWidth={1.2}
+            />
+            <rect
+              x={10}
+              y={10}
+              width={Math.max(40, cur.name.length * 6.2 + 10)}
+              height={16}
+              rx={4}
+              fill={cur.color}
+            />
+            <text x={15} y={21} fill="#ffffff" fontSize="10" fontWeight="600">
+              {cur.name}
+            </text>
+          </g>
+        ))}
     </>
   );
 }
