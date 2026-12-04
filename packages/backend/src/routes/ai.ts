@@ -156,7 +156,7 @@ async function ensureValidDsl(dsl: string): Promise<string> {
   const parser = new Parser();
   const parsed = parser.parse(dsl);
   const hasNodes = Boolean(parsed.diagram && parsed.diagram.nodes.length > 0);
-  const fatalErrors = parsed.errors.filter((e) => e.severity === "error");
+  const fatalErrors = (parsed.errors || []).filter((e) => e.severity === "error");
 
   if (parsed.success && hasNodes && fatalErrors.length === 0) {
     return dsl;
