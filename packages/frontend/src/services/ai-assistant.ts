@@ -135,6 +135,15 @@ node "Database Cluster" {
 
 "Browser" --> "Web API"
 "Web API" --> "PostgreSQL"`,
+
+  orgchart: `You are an expert Org Chart diagram generator.
+Output valid UML DSL:
+@diagram "Organization Structure" orgchart
+
+role CEO "Chief Executive Officer"
+role CTO "Chief Technology Officer" under CEO
+role CFO "Chief Financial Officer" under CEO
+role EngMgr "Engineering Manager" under CTO`,
 };
 
 function getSystemPrompt(diagramType?: string): string {
@@ -229,8 +238,77 @@ export async function generateDiagramFromDescription(
     throw new Error("No diagram content returned by AI provider");
   }
 
+  // Default: use built-in AI Hub backend proxy, falling back offline if unreachable
+  try {
+    const res = await fetch("/api/ai/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description, diagramType }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { dsl?: string };
+      if (data.dsl) return stripMarkdownFences(data.dsl);
+    }
+  } catch {
+    // Fallback below when offline or backend unavailable
+  }
+
   // Fallback: smart keyword-based generation
   return generateFallback(description, diagramType);
+}
+
+/**
+ * Improve or fix an existing UML Flow DSL using AI Hub (or custom LLM endpoint).
+ */
+export async function improveDiagramDsl(
+  dsl: string,
+  instruction: string,
+  apiKey?: string,
+  endpoint?: string,
+  model?: string,
+): Promise<string> {
+  if (apiKey && endpoint) {
+    const selectedModel = model?.trim() || "gpt-4o-mini";
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: selectedModel,
+        messages: [
+          { role: "system", content: getSystemPrompt() },
+          {
+            role: "user",
+            content: `Improve or fix this UML Flow DSL according to: "${instruction}"\n\nCurrent DSL:\n${dsl}`,
+          },
+        ],
+        temperature: 0.4,
+        max_tokens: 1800,
+      }),
+    });
+    if (!response.ok) {
+      throw new Error(`AI API Error (${response.status})`);
+    }
+    const data = await response.json();
+    const content = data.choices?.[0]?.message?.content;
+    if (content) return stripMarkdownFences(content);
+    throw new Error("No diagram content returned by AI provider");
+  }
+
+  const res = await fetch("/api/ai/improve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dsl, instruction }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || `AI Error (${res.status})`);
+  }
+  const data = (await res.json()) as { dsl?: string };
+  if (!data.dsl) throw new Error("AI Hub returned empty response");
+  return stripMarkdownFences(data.dsl);
 }
 
 /** Simple fallback diagram generation based on keywords and requested type. */

@@ -52,6 +52,7 @@ interface AppModalsProps {
   showAI: boolean;
   onCloseAI: () => void;
   onAIGenerate: (dsl: string) => void;
+  currentDsl?: string;
   showPresentation: boolean;
   onExitPresentation: () => void;
   showDiff: boolean;
@@ -156,6 +157,7 @@ export function AppModals({
   showAI,
   onCloseAI,
   onAIGenerate,
+  currentDsl,
   showPresentation,
   onExitPresentation,
   showDiff,
@@ -281,6 +283,7 @@ export function AppModals({
             isOpen={showAI}
             onClose={onCloseAI}
             onGenerate={onAIGenerate}
+            currentDsl={currentDsl}
           />
         )}
 

@@ -1,9 +1,15 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import { rmSync } from "fs";
 import { Hono } from "hono";
 import { rateLimit } from "./middleware/rate-limit";
 
-process.env.DATA_DIR = `${process.cwd()}/.data-test-${Date.now()}`;
+const TEST_DATA_DIR = `${process.cwd()}/.data-test-${Date.now()}`;
+process.env.DATA_DIR = TEST_DATA_DIR;
 const { default: diagramRoutes } = await import("./routes/diagrams");
+
+afterAll(() => {
+  rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+});
 
 const app = new Hono();
 app.route("/api/diagrams", diagramRoutes);

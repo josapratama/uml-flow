@@ -6,6 +6,8 @@ import { existsSync, readFileSync } from "fs";
 import { resolve } from "path";
 import compileRoutes from "./routes/compile";
 import diagramRoutes from "./routes/diagrams";
+import aiRoutes from "./routes/ai";
+import authRoutes from "./routes/auth";
 import { rateLimit } from "./middleware/rate-limit";
 
 const app = new Hono();
@@ -64,6 +66,8 @@ app.get("/api/health", (c) =>
 // API Routes
 app.route("/api", compileRoutes);
 app.route("/api/diagrams", diagramRoutes);
+app.route("/api/ai", aiRoutes);
+app.route("/api/auth", authRoutes);
 
 // Static frontend serving (Production SPA)
 const candidateDistDirs = [

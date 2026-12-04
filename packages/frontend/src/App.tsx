@@ -1368,6 +1368,7 @@ export default function App(props: AppProps = {}) {
           setCode(dsl);
           handleCompile(dsl);
         }}
+        currentDsl={code}
         showPresentation={showPresentation}
         onExitPresentation={() => setShowPresentation(false)}
         showDiff={showDiff}

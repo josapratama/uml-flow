@@ -10,6 +10,12 @@ import { SamplesMenu } from "./SamplesMenu";
 import { DiagramTypeBadge } from "./DiagramTypeBadge";
 import { ToolsMenu } from "./ToolsMenu";
 import { useI18n } from "../../i18n";
+import {
+  clearAuthHubSession,
+  getAuthHubUser,
+  startAuthHubLogin,
+  type AuthHubUser,
+} from "../../services/authhub";
 
 type EditorMode = "visual" | "code" | "split";
 
@@ -136,6 +142,25 @@ export function Toolbar(props: ToolbarProps) {
     onApplyPalette,
   } = props;
   const { t, locale } = useI18n();
+  const [authUser, setAuthUser] = React.useState<AuthHubUser | null>(() =>
+    getAuthHubUser(),
+  );
+  const [ssoLoading, setSsoLoading] = React.useState(false);
+
+  const handleAuthHubClick = async () => {
+    if (authUser) {
+      clearAuthHubSession();
+      setAuthUser(null);
+      window.location.reload();
+      return;
+    }
+    setSsoLoading(true);
+    try {
+      await startAuthHubLogin();
+    } catch {
+      setSsoLoading(false);
+    }
+  };
 
   const handleGoHome = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -334,6 +359,30 @@ export function Toolbar(props: ToolbarProps) {
           onApplyPalette={onApplyPalette}
           hasDiagram={hasDiagram}
         />
+
+        {/* AuthHub Cloud Sync */}
+        <button
+          type="button"
+          onClick={handleAuthHubClick}
+          disabled={ssoLoading}
+          title={
+            authUser
+              ? `${authUser.name} (${authUser.email}) — Klik untuk logout`
+              : locale === "id"
+                ? "Sinkronkan diagram dengan AuthHub SSO"
+                : "Sync diagrams with AuthHub SSO"
+          }
+          className={`h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0 ${
+            authUser
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
+              : "bg-surface-3 border-border text-text-muted hover:text-text hover:bg-surface"
+          }`}
+        >
+          <span className="text-xs">{authUser ? "☁" : "🔐"}</span>
+          <span className="hidden lg:inline">
+            {authUser ? authUser.name.split(" ")[0] : "SSO Sync"}
+          </span>
+        </button>
 
         {/* Primary Action Button (Compile in Code/Split; Sync in Visual) - ALWAYS VISIBLE */}
         {mode === "visual" ? (

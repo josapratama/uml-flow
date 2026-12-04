@@ -1,11 +1,15 @@
 import React, { useState, useRef } from "react";
-import { generateDiagramFromDescription } from "../../services/ai-assistant";
+import {
+  generateDiagramFromDescription,
+  improveDiagramDsl,
+} from "../../services/ai-assistant";
 import { useI18n } from "../../i18n";
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   onGenerate: (dsl: string) => void;
+  currentDsl?: string;
 }
 
 const DIAGRAM_TYPES = [
@@ -19,6 +23,7 @@ const DIAGRAM_TYPES = [
   { value: "usecase", label: "Use Case" },
   { value: "component", label: "Component Diagram" },
   { value: "deployment", label: "Deployment Diagram" },
+  { value: "orgchart", label: "Org Chart" },
 ];
 
 const EXAMPLES_EN = [
@@ -35,9 +40,10 @@ const EXAMPLES_ID = [
   "Basis data perpustakaan dengan tabel anggota, peminjaman, buku, dan denda",
 ];
 
-export function AIAssistant({ isOpen, onClose, onGenerate }: Props) {
+export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) {
   const { t, locale } = useI18n();
   const isId = locale === "id";
+  const [mode, setMode] = useState<"create" | "improve">("create");
   const [description, setDescription] = useState("");
   const [diagramType, setDiagramType] = useState("");
   const [apiKey, setApiKey] = useState(
@@ -60,18 +66,30 @@ export function AIAssistant({ isOpen, onClose, onGenerate }: Props) {
   if (!isOpen) return null;
 
   const handleGenerate = async () => {
-    if (!description.trim()) return;
+    if (!description.trim() && mode === "create") return;
     setIsGenerating(true);
     setError(null);
     setPreview(null);
     try {
-      const dsl = await generateDiagramFromDescription(
-        description,
-        diagramType || undefined,
-        apiKey || undefined,
-        apiKey && endpoint ? endpoint : undefined,
-        model || undefined,
-      );
+      const dsl =
+        mode === "improve" && currentDsl?.trim()
+          ? await improveDiagramDsl(
+              currentDsl,
+              description.trim() ||
+                (isId
+                  ? "Perbaiki sintaks dan lengkapi relasi diagram ini"
+                  : "Fix syntax errors and complete missing relationships"),
+              apiKey || undefined,
+              apiKey && endpoint ? endpoint : undefined,
+              model || undefined,
+            )
+          : await generateDiagramFromDescription(
+              description,
+              diagramType || undefined,
+              apiKey || undefined,
+              apiKey && endpoint ? endpoint : undefined,
+              model || undefined,
+            );
       setPreview(dsl);
     } catch (e) {
       setError(e instanceof Error ? e.message : isId ? "Gagal menghasilkan diagram" : "Generation failed");
@@ -172,8 +190,8 @@ export function AIAssistant({ isOpen, onClose, onGenerate }: Props) {
             </div>
             <div className="text-[10px] text-text-muted/70">
               {isId
-                ? "Tanpa API key, generator menggunakan pemetaan templat berbasis kata kunci cerdas."
-                : "Without an API key, uses keyword-based intelligent template mapping."}
+                ? "Tanpa API key, otomatis menggunakan AI Hub bawaan server (custom key bersifat opsional)."
+                : "Without an API key, automatically uses the built-in AI Hub (custom key is optional)."}
             </div>
             <button
               onClick={saveSettings}
@@ -186,23 +204,52 @@ export function AIAssistant({ isOpen, onClose, onGenerate }: Props) {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {/* Diagram type selector */}
-          <div className="flex gap-2">
-            <select
-              value={diagramType}
-              onChange={(e) => setDiagramType(e.target.value)}
-              className="px-2 py-1.5 text-xs bg-surface-3 border border-border rounded text-text outline-none focus:border-accent"
+          {/* Mode switcher */}
+          <div className="flex items-center gap-1.5 bg-surface-3 p-1 rounded-lg border border-border">
+            <button
+              type="button"
+              onClick={() => setMode("create")}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors ${
+                mode === "create"
+                  ? "bg-accent text-white"
+                  : "text-text-muted hover:text-text"
+              }`}
             >
-              {DIAGRAM_TYPES.map((dType) => (
-                <option key={dType.value} value={dType.value}>
-                  {dType.label}
-                </option>
-              ))}
-            </select>
-            <span className="text-[11px] text-text-muted self-center">
-              {isId ? "tipe diagram" : "diagram type"}
-            </span>
+              {isId ? "Buat Diagram Baru" : "Create New"}
+            </button>
+            <button
+              type="button"
+              disabled={!currentDsl?.trim()}
+              onClick={() => setMode("improve")}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${
+                mode === "improve"
+                  ? "bg-accent text-white"
+                  : "text-text-muted hover:text-text"
+              }`}
+            >
+              {isId ? "Perbaiki / Tingkatkan DSL" : "Improve / Fix DSL"}
+            </button>
           </div>
+
+          {/* Diagram type selector */}
+          {mode === "create" && (
+            <div className="flex gap-2">
+              <select
+                value={diagramType}
+                onChange={(e) => setDiagramType(e.target.value)}
+                className="px-2 py-1.5 text-xs bg-surface-3 border border-border rounded text-text outline-none focus:border-accent"
+              >
+                {DIAGRAM_TYPES.map((dType) => (
+                  <option key={dType.value} value={dType.value}>
+                    {dType.label}
+                  </option>
+                ))}
+              </select>
+              <span className="text-[11px] text-text-muted self-center">
+                {isId ? "tipe diagram" : "diagram type"}
+              </span>
+            </div>
+          )}
 
           {/* Description input */}
           <div>
