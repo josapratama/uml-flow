@@ -202,12 +202,12 @@ export function Toolbar(props: ToolbarProps) {
               <rect x="8" y="14" width="7" height="7" rx="1.5" />
             </svg>
           </div>
-          <span className="font-bold text-xs tracking-tight text-text group-hover:text-accent transition-colors hidden lg:inline">
+          <span className="font-bold text-xs tracking-tight text-text group-hover:text-accent transition-colors hidden xl:inline whitespace-nowrap">
             UML Flow
           </span>
         </button>
 
-        <div className="w-px h-5 bg-border/60 mx-0.5 hidden lg:block" />
+        <div className="w-px h-5 bg-border/60 mx-0.5 hidden xl:block" />
 
         {/* Project File Menu */}
         <ProjectMenu
@@ -220,6 +220,7 @@ export function Toolbar(props: ToolbarProps) {
           onShowDiff={onShowDiff}
           onOpenAcademicMetadata={onOpenAcademicMetadata}
           onOpenWorkspaceBackup={onOpenWorkspaceBackup}
+          onOpenServerVersions={onOpenServerVersions}
           onNewDiagram={onNewDiagram}
           hasDiagram={hasDiagram}
         />
@@ -233,8 +234,8 @@ export function Toolbar(props: ToolbarProps) {
           onOpenTab={onOpenTab}
         />
 
-        {/* Samples Custom Dropdown (Visible on xl and above) */}
-        <div className="hidden xl:block">
+        {/* Samples Custom Dropdown (Visible on 2xl and above to prevent crowding on laptops) */}
+        <div className="hidden 2xl:block">
           <SamplesMenu onSampleChange={onSampleChange} />
         </div>
 
@@ -370,19 +371,6 @@ export function Toolbar(props: ToolbarProps) {
           hasDiagram={hasDiagram}
         />
 
-        {/* Server Version History */}
-        {onOpenServerVersions && (
-          <button
-            type="button"
-            onClick={onOpenServerVersions}
-            disabled={!hasDiagram}
-            title={locale === "id" ? "Riwayat Versi Server" : "Server Version History"}
-            className="h-8 px-2 rounded-lg border bg-surface-3 border-border text-text-muted hover:text-text hover:bg-surface text-xs transition-colors disabled:opacity-40 shrink-0"
-          >
-            🕒
-          </button>
-        )}
-
         {/* Real-Time Collab Room */}
         {onToggleCollab && (
           <button
@@ -397,7 +385,7 @@ export function Toolbar(props: ToolbarProps) {
                   ? "Mulai Kolaborasi Real-Time (salin link room)"
                   : "Start Real-Time Collaboration (copy room link)"
             }
-            className={`h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1 shrink-0 ${
+            className={`h-8 px-2 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1 shrink-0 whitespace-nowrap ${
               collabRoom
                 ? collabConnected
                   ? "bg-indigo-500/15 border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/25"
@@ -406,8 +394,8 @@ export function Toolbar(props: ToolbarProps) {
             }`}
           >
             <span>🤝</span>
-            <span className="hidden xl:inline">
-              {collabRoom ? `${collabPeersCount} online` : "Collab"}
+            <span className="hidden 2xl:inline">
+              {collabRoom ? `${collabPeersCount}` : "Collab"}
             </span>
           </button>
         )}
@@ -424,15 +412,15 @@ export function Toolbar(props: ToolbarProps) {
                 ? "Sinkronkan diagram dengan AuthHub SSO"
                 : "Sync diagrams with AuthHub SSO"
           }
-          className={`h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0 ${
+          className={`h-8 px-2 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1 shrink-0 whitespace-nowrap ${
             authUser
               ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
               : "bg-surface-3 border-border text-text-muted hover:text-text hover:bg-surface"
           }`}
         >
           <span className="text-xs">{authUser ? "☁" : "🔐"}</span>
-          <span className="hidden lg:inline">
-            {authUser ? authUser.name.split(" ")[0] : "SSO Sync"}
+          <span className="hidden 2xl:inline">
+            {authUser ? authUser.name.split(" ")[0] : "SSO"}
           </span>
         </button>
 

@@ -151,7 +151,7 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
       onClick={onClose}
     >
       <div
-        className="bg-surface-2 border border-border rounded-xl shadow-2xl w-[520px] max-h-[80vh] flex flex-col"
+        className="bg-surface-2 border border-border rounded-xl shadow-2xl w-[95vw] max-w-[540px] max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -503,12 +503,28 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
             </button>
           )}
           {preview && (mode === "explain" || mode === "spec") && (
-            <button
-              onClick={() => navigator.clipboard?.writeText(preview)}
-              className="flex-1 py-2 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
-            >
-              {isId ? "📋 Salin Hasil" : "📋 Copy Result"}
-            </button>
+            <>
+              <button
+                onClick={() => navigator.clipboard?.writeText(preview)}
+                className="flex-1 py-2 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+              >
+                {isId ? "📋 Salin Hasil" : "📋 Copy Result"}
+              </button>
+              <button
+                onClick={() => {
+                  const blob = new Blob([preview], { type: "text/markdown;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = mode === "spec" ? "ARCHITECTURE_SPEC.md" : "DIAGRAM_EXPLANATION.md";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="px-3 py-2 text-xs font-medium bg-surface-3 border border-border hover:border-accent text-text rounded transition-colors"
+              >
+                ⬇ .md
+              </button>
+            </>
           )}
           <button
             onClick={onClose}

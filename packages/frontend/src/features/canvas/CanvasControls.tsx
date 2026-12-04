@@ -54,7 +54,7 @@ export function CanvasControls({
 
   return (
     <div
-      className={`absolute top-3 right-3 flex items-center gap-1 rounded-xl px-2 py-1 shadow-lg backdrop-blur-md z-10 border transition-all ${
+      className={`absolute top-3 right-3 max-w-[calc(100%-24px)] overflow-x-auto flex items-center gap-1 rounded-xl px-2 py-1 shadow-lg backdrop-blur-md z-10 border transition-all ${
         canvasTheme === "dark"
           ? "bg-surface-2/90 border-border/80 text-text"
           : "bg-white/90 border-slate-200 text-slate-700"

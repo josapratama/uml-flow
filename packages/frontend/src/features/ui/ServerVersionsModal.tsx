@@ -81,7 +81,7 @@ export function ServerVersionsModal({ isOpen, onClose, diagram, onRestore }: Pro
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
       <div
-        className="bg-surface-2 border border-border rounded-xl shadow-2xl w-[480px] max-h-[80vh] flex flex-col"
+        className="bg-surface-2 border border-border rounded-xl shadow-2xl w-[95vw] max-w-[480px] max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">

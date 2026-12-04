@@ -132,7 +132,7 @@ export function AppWorkspace(props: AppWorkspaceProps) {
 
   return (
     <>
-      <div className="flex flex-1 overflow-hidden relative">
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden relative">
         {/* Undo History side panel */}
         {showHistory && (
           <UndoHistoryPanel
@@ -147,7 +147,7 @@ export function AppWorkspace(props: AppWorkspaceProps) {
 
         {(mode === "code" || mode === "split") && (
           <div
-            className={`${mode === "code" ? "flex-1" : "w-[420px] min-w-[300px]"} border-r border-border flex flex-col`}
+            className={`${mode === "code" ? "flex-1" : "h-[42%] md:h-auto md:w-[380px] lg:w-[420px] md:min-w-[280px]"} border-b md:border-b-0 md:border-r border-border flex flex-col`}
           >
             <DSLEditor
               code={code}

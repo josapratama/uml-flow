@@ -11,6 +11,7 @@ interface Props {
   onShowDiff?: () => void;
   onOpenAcademicMetadata?: () => void;
   onOpenWorkspaceBackup?: () => void;
+  onOpenServerVersions?: () => void;
   onNewDiagram?: () => void;
   hasDiagram: boolean;
 }
@@ -25,10 +26,11 @@ export function ProjectMenu({
   onShowDiff,
   onOpenAcademicMetadata,
   onOpenWorkspaceBackup,
+  onOpenServerVersions,
   onNewDiagram,
   hasDiagram,
 }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -214,10 +216,33 @@ export function ProjectMenu({
               disabled={!hasDiagram}
               className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-text hover:bg-surface-3 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-left"
             >
-              <span className="text-base">⊕</span>
+              <span className="text-base">🔀</span>
               <div>
-                <div className="font-medium">{t("toolbar.versionDiffMenu")}</div>
-                <div className="text-[10px] text-text-muted">{t("toolbar.versionDiffMenuDesc")}</div>
+                <div className="font-medium">{t("toolbar.compareDiff")}</div>
+                <div className="text-[10px] text-text-muted">{t("toolbar.compareDiffDesc")}</div>
+              </div>
+            </button>
+          )}
+
+          {onOpenServerVersions && (
+            <button
+              onClick={() => {
+                onOpenServerVersions();
+                setOpen(false);
+              }}
+              disabled={!hasDiagram}
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-text hover:bg-surface-3 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-left"
+            >
+              <span className="text-base">🕒</span>
+              <div>
+                <div className="font-medium">
+                  {locale === "id" ? "Riwayat Versi Server" : "Server Version History"}
+                </div>
+                <div className="text-[10px] text-text-muted">
+                  {locale === "id"
+                    ? "Simpan & pulihkan snapshot cloud"
+                    : "Save & restore cloud snapshots"}
+                </div>
               </div>
             </button>
           )}
