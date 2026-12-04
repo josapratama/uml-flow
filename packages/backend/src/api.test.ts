@@ -5,9 +5,10 @@ import { rateLimit } from "./middleware/rate-limit";
 
 const TEST_DATA_DIR = `${process.cwd()}/.data-test-${Date.now()}`;
 process.env.DATA_DIR = TEST_DATA_DIR;
-const { default: diagramRoutes } = await import("./routes/diagrams");
+const { default: diagramRoutes, stopSaveTimerForTest } = await import("./routes/diagrams");
 
 afterAll(() => {
+  stopSaveTimerForTest();
   rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 

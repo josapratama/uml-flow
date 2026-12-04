@@ -6,6 +6,7 @@ import React, {
   useEffect,
 } from "react";
 import { highlightCode } from "./syntax-highlight";
+import { improveDiagramDsl } from "../../services/ai-assistant";
 
 interface DSLEditorProps {
   code: string;
@@ -33,6 +34,34 @@ export function DSLEditor({
   const [showSearch, setShowSearch] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [replaceWith, setReplaceWith] = useState("");
+  const [aiFixing, setAiFixing] = useState(false);
+
+  const handleAiFix = useCallback(async () => {
+    if (aiFixing || !code.trim()) return;
+    setAiFixing(true);
+    try {
+      const errMsg = errors
+        .slice(0, 5)
+        .map((e) => `Line ${e.line}: ${e.message}`)
+        .join("; ");
+      const apiKey = localStorage.getItem("ai-api-key") || undefined;
+      const endpoint = localStorage.getItem("ai-endpoint") || undefined;
+      const model = localStorage.getItem("ai-model") || undefined;
+      const fixed = await improveDiagramDsl(
+        code,
+        `Fix these syntax errors: ${errMsg}`,
+        apiKey,
+        apiKey && endpoint ? endpoint : undefined,
+        model,
+      );
+      onChange(fixed);
+      onCompile(fixed);
+    } catch (e) {
+      console.error("[AI Fix]", e);
+    } finally {
+      setAiFixing(false);
+    }
+  }, [aiFixing, code, errors, onChange, onCompile]);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Search match count
@@ -157,9 +186,20 @@ export function DSLEditor({
             </button>
           )}
           {errors.length > 0 && (
-            <span className="text-[10px] font-semibold text-error bg-error/15 px-1.5 py-0.5 rounded border border-error/30">
-              {errors.length} {errors.length === 1 ? t("editor.errorSingle") : t("editor.errors")}
-            </span>
+            <>
+              <span className="text-[10px] font-semibold text-error bg-error/15 px-1.5 py-0.5 rounded border border-error/30">
+                {errors.length} {errors.length === 1 ? t("editor.errorSingle") : t("editor.errors")}
+              </span>
+              <button
+                type="button"
+                onClick={handleAiFix}
+                disabled={aiFixing}
+                title="Perbaiki syntax error DSL dengan AI Hub"
+                className="px-2 py-0.5 text-[10px] font-semibold rounded bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 transition-colors disabled:opacity-50"
+              >
+                {aiFixing ? "⏳ Memperbaiki..." : "✨ Perbaiki AI"}
+              </button>
+            </>
           )}
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-3 text-text-muted border border-border/50">
             Ctrl+Enter

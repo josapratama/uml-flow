@@ -75,6 +75,14 @@ function flushPending(): void {
     flushToDisk();
   }
 }
+
+export function stopSaveTimerForTest(): void {
+  dirty = false;
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+}
 process.on("exit", flushPending);
 for (const sig of ["SIGINT", "SIGTERM"] as const) {
   process.on(sig, () => {

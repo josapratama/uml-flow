@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { Parser } from "../parser/parser";
 
 const aiRoutes = new Hono();
 
@@ -9,21 +10,103 @@ const AI_MODEL = process.env.AI_HUB_MODEL || "gemini-2.5-flash";
 const SYSTEM_GUIDE = `You are an expert UML Flow DSL generator.
 Supported @diagram types: class, sequence, activity, flowchart, erd, state, usecase, component, deployment, orgchart.
 
-Examples:
-- Class: @diagram "Name" class -> class User { +id: string } ... User --> Role : has
-- Sequence: @diagram "Name" sequence -> participant Client as actor ... Client -> Server: request
-- Activity: @diagram "Name" activity -> [start] -> action "Step" -> decision "Valid?" -> [yes] action "OK" -> [end]
-- Flowchart: @diagram "Name" flowchart -> start "Start" -> process "Work" -> decision "OK?" -> end "Done"
-- ERD: @diagram "Name" erd -> entity User { *id: int; email: varchar } -> User ||--o{ Order : places
-- State: @diagram "Name" state -> [*] -> Idle -> Active : start -> [*]
-- UseCase: @diagram "Name" usecase -> actor User; usecase "Login" as UC1; User --> UC1
-- Component: @diagram "Name" component -> component API; database DB; API --> DB
-- Deployment: @diagram "Name" deployment -> node Server { artifact App }
-- OrgChart: @diagram "Name" orgchart -> role CEO "Chief Executive"; role CTO "Tech Lead" under CEO
+IMPORTANT SYNTAX RULES:
+1. ALWAYS output multi-line DSL (each statement on its own line). NEVER join statements with ";" or "->" on the @diagram line.
+2. Always start line 1 with: @diagram "Title" <type>
+3. Output ONLY raw UML Flow DSL without explanations, markdown fences, or backticks.
 
-RULES:
-1. Always start with @diagram "Title" <type>.
-2. Output ONLY raw UML Flow DSL without explanations, markdown fences, or backticks.`;
+Valid Multi-line Examples:
+
+[class]
+@diagram "Auth System" class
+class User {
+  +id: string
+  +login(): boolean
+}
+class Role {
+  +name: string
+}
+User --> Role : has
+
+[sequence]
+@diagram "Auth Flow" sequence
+participant Client as actor
+participant Server as object
+Client -> Server: login()
+Server -->> Client: token
+
+[activity]
+@diagram "Order Process" activity
+[start]
+action "Receive Order"
+decision "Valid?"
+[yes] action "Process Payment"
+[no] action "Reject"
+[end]
+
+[flowchart]
+@diagram "Login Flow" flowchart
+start "Start"
+process "Input Data"
+decision "Valid?"
+process "Success"
+end "Done"
+
+[erd]
+@diagram "Shop DB" erd
+entity User {
+  *id: int
+  email: varchar [unique]
+}
+entity Order {
+  *id: int
+  user_id: int [fk]
+}
+User ||--o{ Order : places
+
+[state]
+@diagram "Order State" state
+[*] --> Pending
+Pending --> Paid : pay
+Paid --> [*]
+
+[usecase]
+@diagram "System Use Cases" usecase
+actor User
+usecase "Login" as UC1
+User --> UC1
+
+[component]
+@diagram "Microservices" component
+component API
+database DB
+API --> DB
+
+[deployment]
+@diagram "Cloud Infra" deployment
+node "Server" {
+  component "Web API"
+}
+node "Database" {
+  component "PostgreSQL"
+}
+"Web API" --> "PostgreSQL"
+
+[orgchart]
+@diagram "Organization Chart" orgchart
+leader "CEO" as ceo {
+  person: "Budi"
+  department: "Executive"
+}
+manager "CTO" as cto {
+  person: "Siti"
+  department: "Technology"
+}
+staff "Engineering Manager" as eng {
+  department: "Engineering"
+}
+ceo --> cto : oversees
+cto --> eng : leads`;
 
 function stripFences(raw: string): string {
   let cleaned = raw.trim();
@@ -47,7 +130,7 @@ async function callAiHub(systemPrompt: string, userPrompt: string): Promise<stri
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
-      temperature: 0.5,
+      temperature: 0.4,
       max_tokens: 1800,
     }),
     signal: AbortSignal.timeout(30_000),
@@ -68,6 +151,34 @@ async function callAiHub(systemPrompt: string, userPrompt: string): Promise<stri
   return stripFences(content);
 }
 
+/** Validate generated DSL with the real UML Flow parser, performing 1 self-repair attempt if empty or invalid. */
+async function ensureValidDsl(dsl: string): Promise<string> {
+  const parser = new Parser();
+  const parsed = parser.parse(dsl);
+  const hasNodes = Boolean(parsed.diagram && parsed.diagram.nodes.length > 0);
+  const fatalErrors = parsed.errors.filter((e) => e.severity === "error");
+
+  if (parsed.success && hasNodes && fatalErrors.length === 0) {
+    return dsl;
+  }
+
+  const errSummary = fatalErrors.map((e) => `Line ${e.line}: ${e.message}`).join("; ");
+  const repairPrompt = `The previous UML Flow DSL produced ${
+    !hasNodes ? "0 nodes" : "syntax errors"
+  } (${errSummary || "invalid structure"}). Rewrite it as valid MULTI-LINE UML Flow DSL (no ";" separators, each statement on a new line, use valid keywords like leader/manager/staff for orgchart):\n\n${dsl}`;
+
+  try {
+    const repaired = await callAiHub(SYSTEM_GUIDE, repairPrompt);
+    const reParsed = new Parser().parse(repaired);
+    if (reParsed.diagram && reParsed.diagram.nodes.length > 0) {
+      return repaired;
+    }
+  } catch {
+    // Return original if repair call fails
+  }
+  return dsl;
+}
+
 aiRoutes.post("/generate", async (c) => {
   const body = await c.req.json<{ description?: string; diagramType?: string }>().catch(() => ({}));
   const description = body.description?.trim();
@@ -75,11 +186,12 @@ aiRoutes.post("/generate", async (c) => {
     return c.json({ error: "description is required" }, 400);
   }
   const typeHint = body.diagramType?.trim()
-    ? `Create a ${body.diagramType.trim()} diagram for: ${description}`
-    : `Choose the most appropriate diagram type and create a diagram for: ${description}`;
+    ? `Create a multi-line ${body.diagramType.trim()} diagram for: ${description}`
+    : `Choose the most appropriate diagram type and create a multi-line diagram for: ${description}`;
 
   try {
-    const dsl = await callAiHub(SYSTEM_GUIDE, typeHint);
+    const rawDsl = await callAiHub(SYSTEM_GUIDE, typeHint);
+    const dsl = await ensureValidDsl(rawDsl);
     return c.json({ dsl });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "AI generation failed";
@@ -96,10 +208,11 @@ aiRoutes.post("/improve", async (c) => {
   const instruction = body.instruction?.trim() || "Fix any syntax errors, improve clarity, and complete missing relationships.";
 
   try {
-    const improved = await callAiHub(
+    const rawImproved = await callAiHub(
       SYSTEM_GUIDE,
       `Improve or fix the following UML Flow DSL according to this instruction: "${instruction}"\n\nCurrent DSL:\n${dsl}`,
     );
+    const improved = await ensureValidDsl(rawImproved);
     return c.json({ dsl: improved });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "AI improvement failed";

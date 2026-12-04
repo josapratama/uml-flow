@@ -137,13 +137,20 @@ node "Database Cluster" {
 "Web API" --> "PostgreSQL"`,
 
   orgchart: `You are an expert Org Chart diagram generator.
-Output valid UML DSL:
+Output valid multi-line UML DSL:
 @diagram "Organization Structure" orgchart
 
-role CEO "Chief Executive Officer"
-role CTO "Chief Technology Officer" under CEO
-role CFO "Chief Financial Officer" under CEO
-role EngMgr "Engineering Manager" under CTO`,
+leader "Chief Executive Officer" as ceo {
+  department: "Executive"
+}
+manager "Chief Technology Officer" as cto {
+  department: "Technology"
+}
+staff "Engineering Manager" as eng {
+  department: "Engineering"
+}
+ceo --> cto : oversees
+cto --> eng : leads`,
 };
 
 function getSystemPrompt(diagramType?: string): string {
