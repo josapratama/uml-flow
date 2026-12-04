@@ -4,6 +4,7 @@ import {
   improveDiagramDsl,
   explainDiagramDsl,
   generateDiagramFromImage,
+  generateSpecFromDsl,
 } from "../../services/ai-assistant";
 import { useI18n } from "../../i18n";
 
@@ -45,7 +46,7 @@ const EXAMPLES_ID = [
 export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) {
   const { t, locale } = useI18n();
   const isId = locale === "id";
-  const [mode, setMode] = useState<"create" | "improve" | "explain" | "image">("create");
+  const [mode, setMode] = useState<"create" | "improve" | "explain" | "image" | "spec">("create");
   const [description, setDescription] = useState("");
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [diagramType, setDiagramType] = useState("");
@@ -87,7 +88,9 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
     setPreview(null);
     try {
       const dsl =
-        mode === "image" && imageDataUrl
+        mode === "spec" && currentDsl?.trim()
+          ? await generateSpecFromDsl(currentDsl, isId ? "id" : "en")
+          : mode === "image" && imageDataUrl
           ? await generateDiagramFromImage(
               imageDataUrl,
               diagramType || undefined,
@@ -291,7 +294,22 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
                   : "text-text-muted hover:text-text"
               }`}
             >
-              {isId ? "Jelaskan Diagram" : "Explain"}
+              {isId ? "Jelaskan" : "Explain"}
+            </button>
+            <button
+              type="button"
+              disabled={!currentDsl?.trim()}
+              onClick={() => {
+                setMode("spec");
+                setPreview(null);
+              }}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${
+                mode === "spec"
+                  ? "bg-accent text-white"
+                  : "text-text-muted hover:text-text"
+              }`}
+            >
+              {isId ? "Spec / Prompt" : "Spec"}
             </button>
           </div>
 
@@ -315,9 +333,28 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
             </div>
           )}
 
-          {/* Image Upload for Image-to-Diagram */}
+          {/* Image Upload for Image-to-Diagram (Click, Paste Ctrl+V, or Drag-and-Drop) */}
           {mode === "image" && (
-            <div className="space-y-2">
+            <div
+              className="space-y-2"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files?.[0];
+                if (file && file.type.startsWith("image/")) handleImageFile(file);
+              }}
+              onPaste={(e) => {
+                const items = e.clipboardData?.items;
+                if (!items) return;
+                for (const item of items) {
+                  if (item.type.startsWith("image/")) {
+                    handleImageFile(item.getAsFile());
+                    break;
+                  }
+                }
+              }}
+              tabIndex={0}
+            >
               <label className="block border-2 border-dashed border-border hover:border-accent rounded-lg p-3 text-center cursor-pointer bg-surface-3 transition-colors">
                 <input
                   type="file"
@@ -334,8 +371,8 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
                 ) : (
                   <div className="text-xs text-text-muted py-2">
                     {isId
-                      ? "📷 Klik untuk pilih foto sketsa / papan tulis / screenshot diagram"
-                      : "📷 Click to upload a diagram sketch, whiteboard photo, or screenshot"}
+                      ? "📷 Klik, drag-drop, atau Paste (Ctrl+V) foto sketsa / screenshot diagram"
+                      : "📷 Click, drag-drop, or Paste (Ctrl+V) a diagram sketch or screenshot"}
                   </div>
                 )}
               </label>
@@ -343,7 +380,7 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
           )}
 
           {/* Description / instruction input */}
-          {mode !== "explain" ? (
+          {mode !== "explain" && mode !== "spec" ? (
             <div>
               <label className="text-[10px] text-text-muted block mb-1">
                 {mode === "improve"
@@ -380,9 +417,13 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
             </div>
           ) : (
             <div className="px-3 py-2.5 bg-surface-3 border border-border rounded-lg text-xs text-text-muted">
-              {isId
-                ? "AI akan membaca kode DSL yang sedang terbuka di editor dan merangkum arsitektur, komponen utama, serta alurnya dalam Bahasa Indonesia."
-                : "AI will analyze the active DSL in your editor and summarize its architecture, main components, and flows."}
+              {mode === "spec"
+                ? isId
+                  ? "AI akan mengubah diagram aktif di editor menjadi spesifikasi teknis terstruktur (Entitas, Endpoint/Alur, dan Prompt siap pakai untuk AI Coding Agent)."
+                  : "AI will convert the active diagram into a structured technical specification and ready-to-use AI coding prompt."
+                : isId
+                  ? "AI akan membaca kode DSL yang sedang terbuka di editor dan merangkum arsitektur, komponen utama, serta alurnya dalam Bahasa Indonesia."
+                  : "AI will analyze the active DSL in your editor and summarize its architecture, main components, and flows."}
             </div>
           )}
 
@@ -448,6 +489,8 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
           >
             {isGenerating ? (
               <>{isId ? "⏳ Memproses…" : "⏳ Processing…"}</>
+            ) : mode === "spec" ? (
+              <>{isId ? "✨ Buat Spec / Prompt" : "✨ Generate Spec"}</>
             ) : mode === "explain" ? (
               <>{isId ? "✨ Jelaskan Diagram" : "✨ Explain Diagram"}</>
             ) : mode === "improve" ? (
@@ -456,7 +499,7 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
               <>{isId ? "✨ Generate Diagram" : "✨ Generate Diagram"}</>
             )}
           </button>
-          {preview && mode !== "explain" && (
+          {preview && mode !== "explain" && mode !== "spec" && (
             <button
               onClick={handleApply}
               className="flex-1 py-2 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
@@ -464,12 +507,12 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
               {isId ? "▶ Terapkan & Kompilasi" : "▶ Apply & Compile"}
             </button>
           )}
-          {preview && mode === "explain" && (
+          {preview && (mode === "explain" || mode === "spec") && (
             <button
               onClick={() => navigator.clipboard?.writeText(preview)}
               className="flex-1 py-2 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
             >
-              {isId ? "📋 Salin Penjelasan" : "📋 Copy Explanation"}
+              {isId ? "📋 Salin Hasil" : "📋 Copy Result"}
             </button>
           )}
           <button

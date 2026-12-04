@@ -1411,14 +1411,16 @@ export default function App(props: AppProps = {}) {
         onOpenShortcuts={() => setShowShortcuts(true)}
       />
 
-      <StatusBar
-        diagram={diagram}
-        undoCount={diagramHistory.historyLength || 0}
-        redoCount={diagramHistory.redoLength || 0}
-        snapEnabled={snapEnabled}
-        onSnapToggle={handleSnapToggle}
-        onOpenMetrics={() => setShowMetrics(true)}
-      />
+      {!isEmbed && (
+        <StatusBar
+          diagram={diagram}
+          undoCount={diagramHistory.historyLength || 0}
+          redoCount={diagramHistory.redoLength || 0}
+          snapEnabled={snapEnabled}
+          onSnapToggle={handleSnapToggle}
+          onOpenMetrics={() => setShowMetrics(true)}
+        />
+      )}
 
       <AppModals
         showShortcuts={showShortcuts}

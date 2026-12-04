@@ -268,4 +268,26 @@ aiRoutes.post("/from-image", async (c) => {
   }
 });
 
+aiRoutes.post("/spec", async (c) => {
+  const body = await c.req.json<{ dsl?: string; language?: string }>().catch(() => ({}));
+  const dsl = body.dsl?.trim();
+  if (!dsl) {
+    return c.json({ error: "dsl is required" }, 400);
+  }
+  const lang = body.language === "en" ? "English" : "Indonesian";
+  const systemPrompt = `You are a Principal Software Architect. Convert the given UML Flow DSL into a structured technical implementation specification and ready-to-use AI coding prompt in ${lang} Markdown with sections:
+1. Architecture Overview
+2. Data Models / Entities & Key Fields
+3. Core Flows / API Endpoints
+4. Ready-to-Use Implementation Prompt (for an AI coding agent)`;
+
+  try {
+    const spec = await callAiHub(systemPrompt, dsl, false);
+    return c.json({ spec });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "AI spec generation failed";
+    return c.json({ error: msg }, 502);
+  }
+});
+
 export default aiRoutes;

@@ -393,6 +393,27 @@ export async function generateDiagramFromImage(
   return stripMarkdownFences(data.dsl);
 }
 
+/**
+ * Generate a structured technical spec & AI coding prompt from an existing UML Flow DSL.
+ */
+export async function generateSpecFromDsl(
+  dsl: string,
+  language: "id" | "en" = "id",
+): Promise<string> {
+  const res = await fetch("/api/ai/spec", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dsl, language }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || `AI Error (${res.status})`);
+  }
+  const data = (await res.json()) as { spec?: string };
+  if (!data.spec) throw new Error("AI Hub returned empty spec");
+  return data.spec;
+}
+
 /** Simple fallback diagram generation based on keywords and requested type. */
 function generateFallback(description: string, requestedType?: string): string {
   const type = requestedType?.toLowerCase().trim() || "class";
