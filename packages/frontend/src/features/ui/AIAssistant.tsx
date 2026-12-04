@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import {
   generateDiagramFromDescription,
   improveDiagramDsl,
+  explainDiagramDsl,
 } from "../../services/ai-assistant";
 import { useI18n } from "../../i18n";
 
@@ -43,7 +44,7 @@ const EXAMPLES_ID = [
 export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) {
   const { t, locale } = useI18n();
   const isId = locale === "id";
-  const [mode, setMode] = useState<"create" | "improve">("create");
+  const [mode, setMode] = useState<"create" | "improve" | "explain">("create");
   const [description, setDescription] = useState("");
   const [diagramType, setDiagramType] = useState("");
   const [apiKey, setApiKey] = useState(
@@ -72,27 +73,35 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
     setPreview(null);
     try {
       const dsl =
-        mode === "improve" && currentDsl?.trim()
-          ? await improveDiagramDsl(
+        mode === "explain" && currentDsl?.trim()
+          ? await explainDiagramDsl(
               currentDsl,
-              description.trim() ||
-                (isId
-                  ? "Perbaiki sintaks dan lengkapi relasi diagram ini"
-                  : "Fix syntax errors and complete missing relationships"),
+              isId ? "id" : "en",
               apiKey || undefined,
               apiKey && endpoint ? endpoint : undefined,
               model || undefined,
             )
-          : await generateDiagramFromDescription(
-              description,
-              diagramType || undefined,
-              apiKey || undefined,
-              apiKey && endpoint ? endpoint : undefined,
-              model || undefined,
-            );
+          : mode === "improve" && currentDsl?.trim()
+            ? await improveDiagramDsl(
+                currentDsl,
+                description.trim() ||
+                  (isId
+                    ? "Perbaiki sintaks dan lengkapi relasi diagram ini"
+                    : "Fix syntax errors and complete missing relationships"),
+                apiKey || undefined,
+                apiKey && endpoint ? endpoint : undefined,
+                model || undefined,
+              )
+            : await generateDiagramFromDescription(
+                description,
+                diagramType || undefined,
+                apiKey || undefined,
+                apiKey && endpoint ? endpoint : undefined,
+                model || undefined,
+              );
       setPreview(dsl);
     } catch (e) {
-      setError(e instanceof Error ? e.message : isId ? "Gagal menghasilkan diagram" : "Generation failed");
+      setError(e instanceof Error ? e.message : isId ? "Gagal memproses permintaan AI" : "AI request failed");
     }
     setIsGenerating(false);
   };
@@ -208,26 +217,47 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
           <div className="flex items-center gap-1.5 bg-surface-3 p-1 rounded-lg border border-border">
             <button
               type="button"
-              onClick={() => setMode("create")}
+              onClick={() => {
+                setMode("create");
+                setPreview(null);
+              }}
               className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors ${
                 mode === "create"
                   ? "bg-accent text-white"
                   : "text-text-muted hover:text-text"
               }`}
             >
-              {isId ? "Buat Diagram Baru" : "Create New"}
+              {isId ? "Buat Baru" : "Create New"}
             </button>
             <button
               type="button"
               disabled={!currentDsl?.trim()}
-              onClick={() => setMode("improve")}
+              onClick={() => {
+                setMode("improve");
+                setPreview(null);
+              }}
               className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${
                 mode === "improve"
                   ? "bg-accent text-white"
                   : "text-text-muted hover:text-text"
               }`}
             >
-              {isId ? "Perbaiki / Tingkatkan DSL" : "Improve / Fix DSL"}
+              {isId ? "Perbaiki DSL" : "Improve DSL"}
+            </button>
+            <button
+              type="button"
+              disabled={!currentDsl?.trim()}
+              onClick={() => {
+                setMode("explain");
+                setPreview(null);
+              }}
+              className={`flex-1 py-1 text-xs font-medium rounded-md transition-colors disabled:opacity-40 ${
+                mode === "explain"
+                  ? "bg-accent text-white"
+                  : "text-text-muted hover:text-text"
+              }`}
+            >
+              {isId ? "Jelaskan Diagram" : "Explain"}
             </button>
           </div>
 
@@ -251,50 +281,70 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
             </div>
           )}
 
-          {/* Description input */}
-          <div>
-            <label className="text-[10px] text-text-muted block mb-1">
-              {isId ? "Deskripsikan diagram yang ingin dibuat" : "Describe your diagram"}
-            </label>
-            <textarea
-              ref={textareaRef}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.ctrlKey && e.key === "Enter") handleGenerate();
-              }}
-              placeholder={
-                isId
-                  ? "Deskripsikan alur sistem atau struktur database yang ingin Anda rancang..."
-                  : "Describe what diagram you want to generate…"
-              }
-              rows={4}
-              className="w-full px-3 py-2 text-xs bg-surface-3 border border-border rounded text-text outline-none focus:border-accent resize-none"
-              autoFocus
-            />
-            <div className="text-[10px] text-text-muted/60 mt-1">
-              {isId ? "Tekan Ctrl+Enter untuk men-generate" : "Ctrl+Enter to generate"}
+          {/* Description / instruction input */}
+          {mode !== "explain" ? (
+            <div>
+              <label className="text-[10px] text-text-muted block mb-1">
+                {mode === "improve"
+                  ? isId
+                    ? "Instruksi perbaikan atau penambahan pada DSL saat ini"
+                    : "Instructions to improve or fix the current DSL"
+                  : isId
+                    ? "Deskripsikan diagram yang ingin dibuat"
+                    : "Describe your diagram"}
+              </label>
+              <textarea
+                ref={textareaRef}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.ctrlKey && e.key === "Enter") handleGenerate();
+                }}
+                placeholder={
+                  mode === "improve"
+                    ? isId
+                      ? "Mis. Tambahkan relasi ke Payment, rapikan penamaan, atau perbaiki syntax error..."
+                      : "e.g. Add Payment entity, fix syntax errors, or complete missing relations..."
+                    : isId
+                      ? "Deskripsikan alur sistem atau struktur database yang ingin Anda rancang..."
+                      : "Describe what diagram you want to generate…"
+                }
+                rows={4}
+                className="w-full px-3 py-2 text-xs bg-surface-3 border border-border rounded text-text outline-none focus:border-accent resize-none"
+                autoFocus
+              />
+              <div className="text-[10px] text-text-muted/60 mt-1">
+                {isId ? "Tekan Ctrl+Enter untuk memproses" : "Ctrl+Enter to run"}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="px-3 py-2.5 bg-surface-3 border border-border rounded-lg text-xs text-text-muted">
+              {isId
+                ? "AI akan membaca kode DSL yang sedang terbuka di editor dan merangkum arsitektur, komponen utama, serta alurnya dalam Bahasa Indonesia."
+                : "AI will analyze the active DSL in your editor and summarize its architecture, main components, and flows."}
+            </div>
+          )}
 
           {/* Examples */}
-          <div>
-            <div className="text-[10px] text-text-muted mb-1.5">{isId ? "Contoh Prompt:" : "Examples:"}</div>
-            <div className="flex flex-wrap gap-1.5">
-              {examples.map((ex) => (
-                <button
-                  key={ex}
-                  onClick={() => {
-                    setDescription(ex);
-                    textareaRef.current?.focus();
-                  }}
-                  className="px-2 py-1 text-[10px] bg-surface-3 border border-border rounded text-text-muted hover:text-text hover:border-accent transition-colors text-left"
-                >
-                  {ex}
-                </button>
-              ))}
+          {mode === "create" && (
+            <div>
+              <div className="text-[10px] text-text-muted mb-1.5">{isId ? "Contoh Prompt:" : "Examples:"}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {examples.map((ex) => (
+                  <button
+                    key={ex}
+                    onClick={() => {
+                      setDescription(ex);
+                      textareaRef.current?.focus();
+                    }}
+                    className="px-2 py-1 text-[10px] bg-surface-3 border border-border rounded text-text-muted hover:text-text hover:border-accent transition-colors text-left"
+                  >
+                    {ex}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Error */}
           {error && (
@@ -328,21 +378,33 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
         <div className="flex items-center gap-2 px-4 py-3 border-t border-border">
           <button
             onClick={handleGenerate}
-            disabled={!description.trim() || isGenerating}
+            disabled={(mode === "create" && !description.trim()) || isGenerating}
             className="flex-1 py-2 text-xs font-medium bg-accent hover:bg-accent-hover text-white rounded transition-colors disabled:opacity-40 flex items-center justify-center gap-1.5"
           >
             {isGenerating ? (
-              <>{isId ? "⏳ Menyusun Diagram…" : "⏳ Generating…"}</>
+              <>{isId ? "⏳ Memproses…" : "⏳ Processing…"}</>
+            ) : mode === "explain" ? (
+              <>{isId ? "✨ Jelaskan Diagram" : "✨ Explain Diagram"}</>
+            ) : mode === "improve" ? (
+              <>{isId ? "✨ Perbaiki DSL" : "✨ Improve DSL"}</>
             ) : (
               <>{isId ? "✨ Generate Diagram" : "✨ Generate Diagram"}</>
             )}
           </button>
-          {preview && (
+          {preview && mode !== "explain" && (
             <button
               onClick={handleApply}
               className="flex-1 py-2 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
             >
               {isId ? "▶ Terapkan & Kompilasi" : "▶ Apply & Compile"}
+            </button>
+          )}
+          {preview && mode === "explain" && (
+            <button
+              onClick={() => navigator.clipboard?.writeText(preview)}
+              className="flex-1 py-2 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+            >
+              {isId ? "📋 Salin Penjelasan" : "📋 Copy Explanation"}
             </button>
           )}
           <button

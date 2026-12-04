@@ -1,5 +1,11 @@
 import React from "react";
 import { LanguageSwitcher, useI18n } from "../../../i18n";
+import {
+  clearAuthHubSession,
+  getAuthHubUser,
+  startAuthHubLogin,
+  type AuthHubUser,
+} from "../../../services/authhub";
 
 interface LandingNavbarProps {
   scrolled: boolean;
@@ -14,7 +20,23 @@ export function LandingNavbar({
   onOpenDocs,
   onScrollToSection,
 }: LandingNavbarProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const [authUser, setAuthUser] = React.useState<AuthHubUser | null>(() =>
+    getAuthHubUser(),
+  );
+
+  const handleAuthClick = async () => {
+    if (authUser) {
+      clearAuthHubSession();
+      setAuthUser(null);
+      return;
+    }
+    try {
+      await startAuthHubLogin();
+    } catch {
+      // Ignore if AuthHub unavailable
+    }
+  };
 
   return (
     <nav
@@ -105,9 +127,29 @@ export function LandingNavbar({
             </button>
           </div>
 
-          {/* Actions: Language Switcher + Launch CTA */}
-          <div className="flex items-center gap-3">
+          {/* Actions: Language Switcher + AuthHub SSO + Launch CTA */}
+          <div className="flex items-center gap-2.5">
             <LanguageSwitcher variant="pill" />
+
+            <button
+              type="button"
+              onClick={handleAuthClick}
+              title={
+                authUser
+                  ? `${authUser.name} (${authUser.email}) — Klik untuk logout`
+                  : locale === "id"
+                    ? "Masuk dengan AuthHub SSO"
+                    : "Sign in with AuthHub SSO"
+              }
+              className={`hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
+                authUser
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
+                  : "bg-surface-2 border-border text-text-muted hover:text-text hover:bg-surface-3"
+              }`}
+            >
+              <span>{authUser ? "☁" : "🔐"}</span>
+              <span>{authUser ? authUser.name.split(" ")[0] : "SSO"}</span>
+            </button>
 
             <button
               onClick={() => onOpenEditor()}

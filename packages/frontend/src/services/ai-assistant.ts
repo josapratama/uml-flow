@@ -318,6 +318,59 @@ export async function improveDiagramDsl(
   return stripMarkdownFences(data.dsl);
 }
 
+/**
+ * Explain an existing UML Flow DSL diagram in plain language.
+ */
+export async function explainDiagramDsl(
+  dsl: string,
+  language: "id" | "en" = "id",
+  apiKey?: string,
+  endpoint?: string,
+  model?: string,
+): Promise<string> {
+  if (apiKey && endpoint) {
+    const selectedModel = model?.trim() || "gpt-4o-mini";
+    const lang = language === "en" ? "English" : "Indonesian";
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: selectedModel,
+        messages: [
+          {
+            role: "system",
+            content: `You are a software architect. Explain this UML Flow DSL clearly in ${lang}.`,
+          },
+          { role: "user", content: dsl },
+        ],
+        temperature: 0.4,
+        max_tokens: 1200,
+      }),
+    });
+    if (!response.ok) throw new Error(`AI API Error (${response.status})`);
+    const data = await response.json();
+    const content = data.choices?.[0]?.message?.content;
+    if (content) return content.trim();
+    throw new Error("No explanation returned by AI provider");
+  }
+
+  const res = await fetch("/api/ai/explain", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dsl, language }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || `AI Error (${res.status})`);
+  }
+  const data = (await res.json()) as { explanation?: string };
+  if (!data.explanation) throw new Error("AI Hub returned empty explanation");
+  return data.explanation;
+}
+
 /** Simple fallback diagram generation based on keywords and requested type. */
 function generateFallback(description: string, requestedType?: string): string {
   const type = requestedType?.toLowerCase().trim() || "class";

@@ -117,7 +117,7 @@ function stripFences(raw: string): string {
   return cleaned;
 }
 
-async function callAiHub(systemPrompt: string, userPrompt: string): Promise<string> {
+async function callAiHub(systemPrompt: string, userPrompt: string, strip = true): Promise<string> {
   const res = await fetch(`${AI_HUB_URL}/v1/chat/completions`, {
     method: "POST",
     headers: {
@@ -148,7 +148,7 @@ async function callAiHub(systemPrompt: string, userPrompt: string): Promise<stri
   if (!content) {
     throw new Error("AI Hub returned empty response");
   }
-  return stripFences(content);
+  return strip ? stripFences(content) : content.trim();
 }
 
 /** Validate generated DSL with the real UML Flow parser, performing 1 self-repair attempt if empty or invalid. */
@@ -163,9 +163,8 @@ async function ensureValidDsl(dsl: string): Promise<string> {
   }
 
   const errSummary = fatalErrors.map((e) => `Line ${e.line}: ${e.message}`).join("; ");
-  const repairPrompt = `The previous UML Flow DSL produced ${
-    !hasNodes ? "0 nodes" : "syntax errors"
-  } (${errSummary || "invalid structure"}). Rewrite it as valid MULTI-LINE UML Flow DSL (no ";" separators, each statement on a new line, use valid keywords like leader/manager/staff for orgchart):\n\n${dsl}`;
+  const repairPrompt = `The previous UML Flow DSL produced ${!hasNodes ? "0 nodes" : "syntax errors"
+    } (${errSummary || "invalid structure"}). Rewrite it as valid MULTI-LINE UML Flow DSL (no ";" separators, each statement on a new line, use valid keywords like leader/manager/staff for orgchart):\n\n${dsl}`;
 
   try {
     const repaired = await callAiHub(SYSTEM_GUIDE, repairPrompt);
@@ -216,6 +215,24 @@ aiRoutes.post("/improve", async (c) => {
     return c.json({ dsl: improved });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "AI improvement failed";
+    return c.json({ error: msg }, 502);
+  }
+});
+
+aiRoutes.post("/explain", async (c) => {
+  const body = await c.req.json<{ dsl?: string; language?: string }>().catch(() => ({}));
+  const dsl = body.dsl?.trim();
+  if (!dsl) {
+    return c.json({ error: "dsl is required" }, 400);
+  }
+  const lang = body.language === "en" ? "English" : "Indonesian";
+  const systemPrompt = `You are a software architect. Explain the given UML Flow DSL diagram clearly and concisely in ${lang} (overview, main components/actors/entities, and key relationships/flows).`;
+
+  try {
+    const explanation = await callAiHub(systemPrompt, dsl, false);
+    return c.json({ explanation });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "AI explanation failed";
     return c.json({ error: msg }, 502);
   }
 });
