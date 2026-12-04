@@ -270,9 +270,9 @@ export function Toolbar(props: ToolbarProps) {
 
       {/* --- Center Zone: View Mode Segmented Control --- */}
       <div className="flex items-center justify-center shrink-0">
-        <div className="flex items-center h-8 bg-surface-3 border border-border rounded-lg p-0.5 shadow-2xs">
+        <div className="flex items-center h-7 sm:h-8 bg-surface-3 border border-border rounded-lg p-0.5 shadow-2xs">
           <button
-            className={`h-7 px-2 sm:px-2.5 md:px-3 text-xs font-medium rounded-md transition-all flex items-center gap-1 sm:gap-1.5 ${mode === "code"
+            className={`h-6 sm:h-7 px-1.5 sm:px-2.5 md:px-3 text-xs font-medium rounded-md transition-all flex items-center gap-1 sm:gap-1.5 ${mode === "code"
               ? "bg-accent text-white shadow-xs font-semibold"
               : "text-text-muted hover:text-text hover:bg-surface-4"
               }`}
@@ -283,7 +283,7 @@ export function Toolbar(props: ToolbarProps) {
             <span className="hidden md:inline">{t("toolbar.codeMode")}</span>
           </button>
           <button
-            className={`h-7 px-2 sm:px-2 md:px-2.5 text-xs font-medium rounded-md transition-all flex items-center gap-1 sm:gap-1.5 ${mode === "split"
+            className={`h-6 sm:h-7 px-1.5 sm:px-2 md:px-2.5 text-xs font-medium rounded-md transition-all flex items-center gap-1 sm:gap-1.5 ${mode === "split"
               ? "bg-accent text-white shadow-xs font-semibold"
               : "text-text-muted hover:text-text hover:bg-surface-4"
               }`}
@@ -294,7 +294,7 @@ export function Toolbar(props: ToolbarProps) {
             <span className="hidden md:inline">{t("toolbar.splitMode")}</span>
           </button>
           <button
-            className={`h-7 px-2 sm:px-2 md:px-2.5 text-xs font-medium rounded-md transition-all flex items-center gap-1 sm:gap-1.5 ${mode === "visual"
+            className={`h-6 sm:h-7 px-1.5 sm:px-2 md:px-2.5 text-xs font-medium rounded-md transition-all flex items-center gap-1 sm:gap-1.5 ${mode === "visual"
               ? "bg-accent text-white shadow-xs font-semibold"
               : "text-text-muted hover:text-text hover:bg-surface-4"
               }`}
@@ -334,7 +334,7 @@ export function Toolbar(props: ToolbarProps) {
           <button
             onClick={onShowAI}
             title={t("nav.aiAssistant")}
-            className="h-8 px-2 sm:px-2.5 text-xs font-medium rounded-lg border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-xs active:scale-95"
+            className="h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 text-xs font-medium rounded-lg border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap shadow-xs active:scale-95"
           >
             <span>✨</span>
             <span className="hidden sm:inline font-semibold">AI</span>
@@ -433,7 +433,7 @@ export function Toolbar(props: ToolbarProps) {
               onClick={onSyncToCode}
               disabled={!hasDiagram}
               title={`${t("toolbar.syncFromCanvas")} - Sinkronkan perubahan kanvas ke kode`}
-              className="h-8 px-2.5 sm:px-3 bg-linear-to-r from-accent to-indigo-500 hover:from-accent-hover hover:to-indigo-400 text-white text-xs font-semibold rounded-lg transition-all shadow-xs hover:shadow-accent/25 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 shrink-0"
+              className="h-7 w-8 sm:h-8 sm:w-auto sm:px-3 bg-linear-to-r from-accent to-indigo-500 hover:from-accent-hover hover:to-indigo-400 text-white text-xs font-semibold rounded-lg transition-all shadow-xs hover:shadow-accent/25 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 shrink-0"
             >
               <span className="text-sm">⟳</span>
               <span className="hidden sm:inline">{locale === "id" ? "Sinkron" : "Sync"}</span>
@@ -441,7 +441,7 @@ export function Toolbar(props: ToolbarProps) {
           )
         ) : (
           <button
-            className="h-8 px-2.5 sm:px-3.5 bg-linear-to-r from-accent to-indigo-500 hover:from-accent-hover hover:to-indigo-400 text-white text-xs font-semibold rounded-lg transition-all shadow-xs hover:shadow-accent/25 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 shrink-0"
+            className="h-7 w-8 sm:h-8 sm:w-auto sm:px-3.5 bg-linear-to-r from-accent to-indigo-500 hover:from-accent-hover hover:to-indigo-400 text-white text-xs font-semibold rounded-lg transition-all shadow-xs hover:shadow-accent/25 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 shrink-0"
             onClick={onCompile}
             disabled={isCompiling}
             title={`${t("toolbar.compile")} (Ctrl+Enter)`}

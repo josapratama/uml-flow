@@ -49,7 +49,7 @@ export function ProjectMenu({
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className={`h-8 px-2.5 text-xs font-medium rounded-lg border transition-all flex items-center gap-1.5 ${
+        className={`h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 text-xs font-medium rounded-lg border transition-all flex items-center justify-center gap-1.5 ${
           open
             ? "bg-surface-4 text-text border-accent shadow-xs"
             : "bg-surface-3 text-text-muted hover:text-text hover:bg-surface-4 border-border"
@@ -62,7 +62,7 @@ export function ProjectMenu({
           width="8"
           height="8"
           viewBox="0 0 10 10"
-          className={`transition-transform opacity-60 ${open ? "rotate-180" : ""}`}
+          className={`hidden sm:block transition-transform opacity-60 ${open ? "rotate-180" : ""}`}
         >
           <path
             d="M2 3.5 L5 6.5 L8 3.5"

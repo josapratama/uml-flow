@@ -57,7 +57,7 @@ export function ToolsMenu({
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className={`h-8 px-2 sm:px-2.5 text-xs font-medium rounded-lg border transition-all flex items-center gap-1.5 whitespace-nowrap shadow-xs active:scale-95 ${
+        className={`h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 text-xs font-medium rounded-lg border transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs active:scale-95 ${
           open
             ? "border-accent bg-accent/15 text-accent font-semibold"
             : "border-border bg-surface-3 hover:bg-surface-4 text-text-muted hover:text-text"
@@ -73,7 +73,7 @@ export function ToolsMenu({
           fill="none"
           stroke="currentColor"
           strokeWidth="2.5"
-          className={`opacity-60 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`hidden sm:block opacity-60 transition-transform ${open ? "rotate-180" : ""}`}
         >
           <path d="M6 9l6 6 6-6" />
         </svg>
