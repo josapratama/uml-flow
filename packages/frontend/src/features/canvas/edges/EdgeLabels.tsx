@@ -72,6 +72,18 @@ export function EdgeLabels({
   const boxW = Math.max(32, (edge.label?.text?.length || 4) * 7.2 + 16);
   const boxH = 20;
 
+  // Position stereotype badges («include» / «extend») cleanly beside the edge line
+  // (above horizontal lines, to the side of vertical/diagonal lines) without covering the line.
+  const isMostlyVerticalEdge = Math.abs(normal.x) > Math.abs(normal.y);
+  const badgeX =
+    point.x +
+    (isMostlyVerticalEdge ? (normal.x >= 0 ? 44 : -44) : 0) +
+    (edge.label?.offsetX || 0);
+  const badgeY =
+    point.y +
+    (isMostlyVerticalEdge ? 0 : -18) +
+    (edge.label?.offsetY || 0);
+
   return (
     <>
       {edge.label && (
@@ -132,8 +144,8 @@ export function EdgeLabels({
       {edge.type === "include" && (
         <g style={{ pointerEvents: "none" }}>
           <rect
-            x={mid.x - 34}
-            y={mid.y - 20}
+            x={badgeX - 34}
+            y={badgeY - 9}
             width={68}
             height={18}
             rx="9"
@@ -144,8 +156,8 @@ export function EdgeLabels({
             style={{ filter: "drop-shadow(0 1.5px 3px rgba(99,102,241,0.18))" }}
           />
           <text
-            x={mid.x}
-            y={mid.y - 7}
+            x={badgeX}
+            y={badgeY + 3.5}
             textAnchor="middle"
             fontSize="10"
             fontWeight="700"
@@ -159,8 +171,8 @@ export function EdgeLabels({
       {edge.type === "extend" && (
         <g style={{ pointerEvents: "none" }}>
           <rect
-            x={mid.x - 34}
-            y={mid.y - 20}
+            x={badgeX - 34}
+            y={badgeY - 9}
             width={68}
             height={18}
             rx="9"
@@ -171,8 +183,8 @@ export function EdgeLabels({
             style={{ filter: "drop-shadow(0 1.5px 3px rgba(217,119,6,0.18))" }}
           />
           <text
-            x={mid.x}
-            y={mid.y - 7}
+            x={badgeX}
+            y={badgeY + 3.5}
             textAnchor="middle"
             fontSize="10"
             fontWeight="700"
