@@ -151,7 +151,87 @@ export class LayoutEngine {
     }
   }
 
+  private applyPresetForUseCase(diagram: Diagram, preset: LayoutPreset): Diagram {
+    const isSystemNode = (n: any) =>
+      n.type === "system" || n.type === "boundary";
+    const systemNodes = diagram.nodes.filter(isSystemNode);
+    const innerDiagram: Diagram = {
+      ...diagram,
+      nodes: diagram.nodes.filter((n) => !isSystemNode(n)),
+      edges: diagram.edges.filter((e) => {
+        const srcSys = systemNodes.some((s) => s.id === e.source);
+        const tgtSys = systemNodes.some((s) => s.id === e.target);
+        return !srcSys && !tgtSys;
+      }),
+    };
+
+    const ucOptions: LayoutOptions = {
+      ...this.options,
+      direction: preset === "layered" ? "LR" : this.options.direction,
+      nodeSpacing: Math.max(this.options.nodeSpacing || 80, 95),
+      rankSpacing: Math.max(this.options.rankSpacing || 120, 150),
+    };
+
+    let laidOut: Diagram;
+    switch (preset) {
+      case "linear":
+        laidOut = layoutLinear(innerDiagram, ucOptions);
+        break;
+      case "force":
+        laidOut = layoutForce(innerDiagram, ucOptions);
+        break;
+      case "grid":
+        laidOut = layoutGrid(innerDiagram, ucOptions);
+        break;
+      case "radial":
+        laidOut = layoutRadial(innerDiagram, ucOptions);
+        break;
+      case "layered":
+      default:
+        laidOut = layoutLayered(innerDiagram, ucOptions);
+        break;
+    }
+
+    if (systemNodes.length === 0) {
+      return laidOut;
+    }
+
+    const usecases = laidOut.nodes.filter((n) => (n.type as string) === "usecase");
+    const targetPool = usecases.length > 0 ? usecases : laidOut.nodes;
+    if (targetPool.length === 0) {
+      return { ...laidOut, nodes: [...systemNodes, ...laidOut.nodes] };
+    }
+
+    const minX = Math.min(...targetPool.map((n) => n.position.x));
+    const minY = Math.min(...targetPool.map((n) => n.position.y));
+    const maxR = Math.max(...targetPool.map((n) => n.position.x + (n.size?.width || 180)));
+    const maxB = Math.max(...targetPool.map((n) => n.position.y + (n.size?.height || 55)));
+    const padX = 48;
+    const padTop = 52;
+    const padBottom = 38;
+
+    const wrappedSystems = systemNodes.map((sys, idx) => ({
+      ...sys,
+      position: {
+        x: Math.round(minX - padX + idx * 24),
+        y: Math.round(minY - padTop + idx * 24),
+      },
+      size: {
+        width: Math.max(300, Math.round(maxR - minX + padX * 2)),
+        height: Math.max(240, Math.round(maxB - minY + padTop + padBottom)),
+      },
+    }));
+
+    return {
+      ...laidOut,
+      nodes: [...wrappedSystems, ...laidOut.nodes],
+    };
+  }
+
   private applyPreset(diagram: Diagram, preset: LayoutPreset): Diagram {
+    if (diagram.type === "usecase") {
+      return this.applyPresetForUseCase(diagram, preset);
+    }
     const isFlow =
       diagram.type === "flowchart" || diagram.type === "activity";
     switch (preset) {
@@ -177,6 +257,83 @@ export class LayoutEngine {
       default:
         return layoutLayered(diagram, this.options);
     }
+  }
+
+  private applyPresetForUseCase(diagram: Diagram, preset: LayoutPreset): Diagram {
+    const isSystemNode = (n: any) =>
+      n.type === "system" || n.type === "boundary";
+    const systemNodes = diagram.nodes.filter(isSystemNode);
+    const innerDiagram: Diagram = {
+      ...diagram,
+      nodes: diagram.nodes.filter((n) => !isSystemNode(n)),
+      edges: diagram.edges.filter((e) => {
+        const srcSys = systemNodes.some((s) => s.id === e.source);
+        const tgtSys = systemNodes.some((s) => s.id === e.target);
+        return !srcSys && !tgtSys;
+      }),
+    };
+
+    const ucOptions: LayoutOptions = {
+      ...this.options,
+      direction: preset === "layered" ? "LR" : this.options.direction,
+      nodeSpacing: Math.max(this.options.nodeSpacing || 80, 95),
+      rankSpacing: Math.max(this.options.rankSpacing || 120, 150),
+    };
+
+    let laidOut: Diagram;
+    switch (preset) {
+      case "linear":
+        laidOut = layoutLinear(innerDiagram, ucOptions);
+        break;
+      case "force":
+        laidOut = layoutForce(innerDiagram, ucOptions);
+        break;
+      case "grid":
+        laidOut = layoutGrid(innerDiagram, ucOptions);
+        break;
+      case "radial":
+        laidOut = layoutRadial(innerDiagram, ucOptions);
+        break;
+      case "layered":
+      default:
+        laidOut = layoutLayered(innerDiagram, ucOptions);
+        break;
+    }
+
+    if (systemNodes.length === 0) {
+      return laidOut;
+    }
+
+    const usecases = laidOut.nodes.filter((n) => (n.type as string) === "usecase");
+    const targetPool = usecases.length > 0 ? usecases : laidOut.nodes;
+    if (targetPool.length === 0) {
+      return { ...laidOut, nodes: [...systemNodes, ...laidOut.nodes] };
+    }
+
+    const minX = Math.min(...targetPool.map((n) => n.position.x));
+    const minY = Math.min(...targetPool.map((n) => n.position.y));
+    const maxR = Math.max(...targetPool.map((n) => n.position.x + (n.size?.width || 180)));
+    const maxB = Math.max(...targetPool.map((n) => n.position.y + (n.size?.height || 55)));
+    const padX = 48;
+    const padTop = 52;
+    const padBottom = 38;
+
+    const wrappedSystems = systemNodes.map((sys, idx) => ({
+      ...sys,
+      position: {
+        x: Math.round(minX - padX + idx * 24),
+        y: Math.round(minY - padTop + idx * 24),
+      },
+      size: {
+        width: Math.max(300, Math.round(maxR - minX + padX * 2)),
+        height: Math.max(240, Math.round(maxB - minY + padTop + padBottom)),
+      },
+    }));
+
+    return {
+      ...laidOut,
+      nodes: [...wrappedSystems, ...laidOut.nodes],
+    };
   }
 
   private layoutActivityWithSwimlanes(diagram: Diagram): Diagram {
@@ -283,19 +440,20 @@ export class LayoutEngine {
   }
 
   private layoutUseCaseDiagram(diagram: Diagram): Diagram {
+    const isSystemNode = (n: any) =>
+      n.type === "system" || n.type === "boundary";
     const actors = diagram.nodes.filter((n) => (n.type as string) === "actor");
     const usecases = diagram.nodes.filter((n) => (n.type as string) === "usecase");
+    const systemNodes = diagram.nodes.filter(isSystemNode);
     const others = diagram.nodes.filter(
-      (n) => (n.type as string) !== "actor" && (n.type as string) !== "usecase"
+      (n) =>
+        (n.type as string) !== "actor" &&
+        (n.type as string) !== "usecase" &&
+        !isSystemNode(n)
     );
 
     if (actors.length === 0 || usecases.length === 0) {
-      return layoutLayered(diagram, {
-        ...this.options,
-        direction: "LR",
-        rankSpacing: 180,
-        nodeSpacing: 70,
-      });
+      return this.applyPresetForUseCase(diagram, "layered");
     }
 
     // 1. Partition actors into left (primary) and right (secondary/admin) columns
@@ -348,10 +506,11 @@ export class LayoutEngine {
     }
 
     const startY = 120;
-    const rowStep = 94;
-    const col1X = 310;
+    const rowStep = 108;
+    const col1X = 320;
+    const colGap = 150;
     const maxCol1Width = col1.reduce((m, n) => Math.max(m, n.size?.width || 180), 180);
-    const col2X = col1.length > 0 ? col1X + maxCol1Width + 90 : col1X;
+    const col2X = col1.length > 0 ? col1X + maxCol1Width + colGap : col1X;
     const maxCol2Width = col2.reduce((m, n) => Math.max(m, n.size?.width || 180), 180);
 
     const maxRows = Math.max(col1.length, col2.length, 1);
@@ -410,23 +569,52 @@ export class LayoutEngine {
       });
     };
 
-    positionActorColumn(leftActors, 70);
-    const rightActorX = (col2.length > 0 ? col2X + maxCol2Width : col1X + maxCol1Width) + 120;
+    const padX = 52;
+    const padTop = 54;
+    const padBottom = 40;
+    const minUcX = Math.min(...usecases.map((u) => posMap.get(u.id)?.x ?? col1X));
+    const minUcY = Math.min(...usecases.map((u) => posMap.get(u.id)?.y ?? startY));
+    const maxUcRight = Math.max(
+      ...usecases.map((u) => (posMap.get(u.id)?.x ?? col1X) + (u.size?.width || 180))
+    );
+    const maxUcBottom = Math.max(
+      ...usecases.map((u) => (posMap.get(u.id)?.y ?? startY) + (u.size?.height || 55))
+    );
+    const boundaryX = Math.round(minUcX - padX);
+    const boundaryY = Math.round(minUcY - padTop);
+    const boundaryW = Math.max(320, Math.round(maxUcRight - minUcX + padX * 2));
+    const boundaryH = Math.max(240, Math.round(maxUcBottom - minUcY + padTop + padBottom));
+
+    const sizeMap = new Map<string, { width: number; height: number }>();
+    systemNodes.forEach((sys, idx) => {
+      posMap.set(sys.id, { x: boundaryX + idx * 20, y: boundaryY + idx * 20 });
+      sizeMap.set(sys.id, { width: boundaryW, height: boundaryH });
+    });
+
+    positionActorColumn(leftActors, Math.max(60, boundaryX - 180));
+    const rightActorX = boundaryX + boundaryW + 110;
     positionActorColumn(rightActors, rightActorX);
 
-    // Position any remaining nodes (e.g. notes or system boxes)
+    // Position any remaining non-system nodes (e.g. notes) cleanly below the boundary
     others.forEach((n, idx) => {
       posMap.set(n.id, {
-        x: col1X + idx * 180,
-        y: startY + maxRows * rowStep + 40,
+        x: boundaryX + idx * 200,
+        y: boundaryY + boundaryH + 40,
       });
     });
 
+    // Keep system boundaries before inner nodes so they render behind usecases
+    const orderedNodes = [
+      ...systemNodes,
+      ...diagram.nodes.filter((n) => !isSystemNode(n)),
+    ];
+
     return {
       ...diagram,
-      nodes: diagram.nodes.map((node) => ({
+      nodes: orderedNodes.map((node) => ({
         ...node,
         position: posMap.get(node.id) || node.position,
+        size: sizeMap.get(node.id) || node.size,
       })),
     };
   }
