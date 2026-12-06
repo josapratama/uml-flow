@@ -20,12 +20,12 @@ export function ActivityRenderer({
   onSwimlaneAdd,
   onSwimlaneDelete,
 }: Props) {
-  const swimlanes = diagram.swimlanes || [];
-  if (swimlanes.length === 0) return null;
-
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [editVal, setEditVal] = useState("");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const swimlanes = diagram.swimlanes || [];
+  if (swimlanes.length === 0) return null;
 
   const nodes = diagram.nodes;
   const { startX, startY, colWidth: laneWidth, totalHeight, headerHeight } = computeSwimlaneMetrics(

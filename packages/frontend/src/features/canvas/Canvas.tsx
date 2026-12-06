@@ -876,6 +876,23 @@ export function Canvas({
         </div>
       )}
 
+      {/* Quick button to add first swimlane on empty Activity Diagrams */}
+      {diagram.type === "activity" &&
+        (!diagram.swimlanes || diagram.swimlanes.length === 0) &&
+        onSwimlaneAdd && (
+          <button
+            type="button"
+            onClick={() => onSwimlaneAdd("Swimlane 1")}
+            className={`absolute top-3 left-3 z-10 px-3 py-1.5 rounded-xl text-xs font-medium shadow-lg backdrop-blur-md border transition-colors ${
+              canvasTheme === "dark"
+                ? "bg-surface-2/90 border-border text-text hover:border-accent hover:text-accent"
+                : "bg-white/90 border-slate-200 text-slate-700 hover:border-accent hover:text-accent"
+            }`}
+          >
+            + Tambah Swimlane
+          </button>
+        )}
+
       {/* Interactive Presentation / Walkthrough Card */}
       {isPresentationMode && (
         <div
