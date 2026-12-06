@@ -191,18 +191,6 @@ export function Canvas({
 }: CanvasProps) {
   const [isPresentationMode, setIsPresentationMode] = useState(false);
   const [followingPeerId, setFollowingPeerId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!followingPeerId || !remoteCursors) return;
-    const cur = remoteCursors[followingPeerId];
-    if (!cur || !svgRef.current) return;
-    const rect = svgRef.current.getBoundingClientRect();
-    setView((prev) => ({
-      ...prev,
-      offsetX: rect.width / 2 - cur.x * prev.scale,
-      offsetY: rect.height / 2 - cur.y * prev.scale,
-    }));
-  }, [followingPeerId, remoteCursors, svgRef, setView]);
   // --- Watermark State ---
   const [showWatermark, setShowWatermark] = useState<boolean>(() => {
     try {
@@ -253,6 +241,18 @@ export function Canvas({
     hoveredNodeId,
     setHoveredNodeId,
   } = state;
+
+  useEffect(() => {
+    if (!followingPeerId || !remoteCursors) return;
+    const cur = remoteCursors[followingPeerId];
+    if (!cur || !svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    setView((prev) => ({
+      ...prev,
+      offsetX: rect.width / 2 - cur.x * prev.scale,
+      offsetY: rect.height / 2 - cur.y * prev.scale,
+    }));
+  }, [followingPeerId, remoteCursors, svgRef, setView]);
 
   const screenToWorld = useCallback(
     (clientX: number, clientY: number): Position => {
