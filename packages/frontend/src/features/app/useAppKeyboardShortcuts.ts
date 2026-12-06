@@ -80,6 +80,7 @@ export function useAppKeyboardShortcuts({
         target &&
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
           target.isContentEditable);
 
       if (isInput) return;
@@ -167,6 +168,7 @@ export function useAppKeyboardShortcuts({
     onDeleteEdge,
     onDeleteMultiEdges,
     onDuplicateNode,
+    onNudgeNode,
     onCopy,
     onPaste,
     onNewTab,
@@ -174,5 +176,6 @@ export function useAppKeyboardShortcuts({
     showPresentation,
     setShowPresentation,
     onToggleShortcuts,
+    onToggleCommandPalette,
   ]);
 }

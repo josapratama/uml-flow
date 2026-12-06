@@ -174,5 +174,45 @@ export function validateDiagramNodes(
     }
   }
 
+  // Use Case semantic validations: unreachable usecases & include/extend cycles
+  if (diagram.type === "usecase") {
+    const depAdj = new Map<string, string[]>();
+    for (const e of diagram.edges) {
+      if (e.type === "include" || e.type === "extend") {
+        const list = depAdj.get(e.source) || [];
+        list.push(e.target);
+        depAdj.set(e.source, list);
+      }
+    }
+    const visiting = new Set<string>();
+    const visited = new Set<string>();
+    const cycleNodes = new Set<string>();
+    const dfs = (id: string) => {
+      visiting.add(id);
+      for (const next of depAdj.get(id) || []) {
+        if (visiting.has(next)) {
+          cycleNodes.add(id);
+          cycleNodes.add(next);
+        } else if (!visited.has(next)) {
+          dfs(next);
+        }
+      }
+      visiting.delete(id);
+      visited.add(id);
+    };
+    for (const id of depAdj.keys()) {
+      if (!visited.has(id)) dfs(id);
+    }
+    for (const cid of cycleNodes) {
+      warnings.push({
+        nodeId: cid,
+        message: isId
+          ? "Siklus relasi «include» / «extend» terdeteksi pada Use Case ini"
+          : "Circular «include» / «extend» dependency detected on this Use Case",
+        severity: "warning",
+      });
+    }
+  }
+
   return warnings;
 }

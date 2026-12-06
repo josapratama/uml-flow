@@ -410,16 +410,24 @@ function generateStateDSL(diagram: Diagram): string {
 
 // ── Use Case ───────────────────────────────────────────────────────────────
 
+function escapeUseCaseText(text: string): string {
+  return String(text || "")
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\r?\n/g, "\\n");
+}
+
 function generateUseCaseDSL(diagram: Diagram): string {
   let dsl = "";
   for (const node of diagram.nodes as any[]) {
     const aliasStr = node.alias ? ` as ${node.alias}` : "";
+    const escaped = escapeUseCaseText(node.name);
     if (node.type === "actor") {
       dsl += `actor ${formatName(node.name)}${aliasStr}\n`;
     } else if (node.type === "usecase") {
-      dsl += `usecase "${node.name}"${aliasStr}\n`;
+      dsl += `usecase "${escaped}"${aliasStr}\n`;
     } else if (node.type === "system") {
-      dsl += `system "${node.name}"\n`;
+      dsl += `system "${escaped}"\n`;
     }
   }
   dsl += "\n";
@@ -430,16 +438,17 @@ function generateUseCaseDSL(diagram: Diagram): string {
     if (src && tgt) {
       const srcName =
         src.alias ||
-        (src.type === "usecase" ? `"${src.name}"` : formatName(src.name));
+        (src.type === "usecase" ? `"${escapeUseCaseText(src.name)}"` : formatName(src.name));
       const tgtName =
         tgt.alias ||
-        (tgt.type === "usecase" ? `"${tgt.name}"` : formatName(tgt.name));
+        (tgt.type === "usecase" ? `"${escapeUseCaseText(tgt.name)}"` : formatName(tgt.name));
+      const labelSuffix = edge.label?.text?.trim() ? ` : ${edge.label.text.trim()}` : "";
       if (edge.type === "include") {
-        dsl += `${srcName} <<include>> ${tgtName}\n`;
+        dsl += `${srcName} <<include>> ${tgtName}${labelSuffix}\n`;
       } else if (edge.type === "extend") {
-        dsl += `${srcName} <<extend>> ${tgtName}\n`;
+        dsl += `${srcName} <<extend>> ${tgtName}${labelSuffix}\n`;
       } else {
-        dsl += `${srcName} --> ${tgtName}\n`;
+        dsl += `${srcName} --> ${tgtName}${labelSuffix}\n`;
       }
     }
   }

@@ -377,6 +377,47 @@ export function buildNodeContextMenuItems({
     items.push({ separator: true, label: "", action: () => {} });
 
     items.push({
+      label: (node as any).locked
+        ? isId
+          ? "Buka Kunci Posisi"
+          : "Unlock Position"
+        : isId
+          ? "Kunci Posisi"
+          : "Lock Position",
+      icon: (node as any).locked ? "🔓" : "🔒",
+      action: () => {
+        actions.nodeUpdate(node.id, { locked: !(node as any).locked });
+      },
+    });
+
+    items.push({
+      label: isId ? "Tempel Catatan di Samping" : "Attach Sticky Note",
+      icon: "📝",
+      action: () => {
+        const noteId = `note_${Date.now()}`;
+        const newNote = {
+          id: noteId,
+          type: "note",
+          name: isId ? "Catatan" : "Note",
+          content: isId ? `Catatan untuk ${node.name}` : `Note for ${node.name}`,
+          position: {
+            x: Math.round(node.position.x + node.size.width + 24),
+            y: Math.round(node.position.y),
+          },
+          size: { width: 160, height: 84 },
+          style: { backgroundColor: "#fef9c3", borderColor: "#facc15" },
+        };
+        diagramHistory.set({
+          ...diagram,
+          nodes: [...diagram.nodes, newNote as any],
+        });
+        setSelectedNodeId(noteId);
+      },
+    });
+
+    items.push({ separator: true, label: "", action: () => {} });
+
+    items.push({
       label: isId ? "Hapus" : "Delete",
       icon: "🗑",
       shortcut: "Del",

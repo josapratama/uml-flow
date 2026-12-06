@@ -56,4 +56,20 @@ export const PALETTE_PRESETS: PalettePreset[] = [
     label: "🌌 Cyber",
     tag: "🌌 Cyber",
   },
+  {
+    name: "Akademik Monokrom",
+    bg: "#ffffff",
+    border: "#111827",
+    font: "#111827",
+    label: "📄 Monokrom",
+    tag: "📄 Monokrom",
+  },
+  {
+    name: "Corporate Blue",
+    bg: "#eff6ff",
+    border: "#1d4ed8",
+    font: "#1e3a8a",
+    label: "🏢 Corporate",
+    tag: "🏢 Corporate",
+  },
 ];

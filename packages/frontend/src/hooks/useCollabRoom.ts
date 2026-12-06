@@ -66,72 +66,90 @@ export function useCollabRoom({
     const pinParam = pin ? `&pin=${encodeURIComponent(pin)}` : "";
     const wsUrl = `${proto}//${window.location.host}/ws/collab?room=${encodeURIComponent(roomId)}&peerId=${encodeURIComponent(peerIdRef.current)}&name=${encodeURIComponent(displayName)}${pinParam}`;
 
-    let opened = false;
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
+    let disposed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
 
-    ws.onopen = () => {
-      opened = true;
-      setConnected(true);
-    };
+    const connect = () => {
+      if (disposed) return;
+      let opened = false;
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
 
-    ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data as string) as {
-          type?: string;
-          code?: string | null;
-          peers?: CollabPeer[];
-        };
-        if (Array.isArray(msg.peers)) {
-          setPeers(msg.peers);
-          const activeIds = new Set(msg.peers.map((p) => p.peerId));
-          setRemoteCursors((prev) => {
-            const next: Record<string, CollabCursor> = {};
-            for (const [k, v] of Object.entries(prev)) {
-              if (activeIds.has(k)) next[k] = v;
+      ws.onopen = () => {
+        opened = true;
+        attempt = 0;
+        setConnected(true);
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data as string) as {
+            type?: string;
+            code?: string | null;
+            peers?: CollabPeer[];
+          };
+          if (Array.isArray(msg.peers)) {
+            setPeers(msg.peers);
+            const activeIds = new Set(msg.peers.map((p) => p.peerId));
+            setRemoteCursors((prev) => {
+              const next: Record<string, CollabCursor> = {};
+              for (const [k, v] of Object.entries(prev)) {
+                if (activeIds.has(k)) next[k] = v;
+              }
+              return next;
+            });
+          }
+          if (msg.type === "cursor") {
+            const cur = msg as unknown as CollabCursor;
+            if (cur.peerId && cur.peerId !== peerIdRef.current) {
+              setRemoteCursors((prev) => ({ ...prev, [cur.peerId]: cur }));
             }
-            return next;
-          });
-        }
-        if (msg.type === "cursor") {
-          const cur = msg as unknown as CollabCursor;
-          if (cur.peerId && cur.peerId !== peerIdRef.current) {
-            setRemoteCursors((prev) => ({ ...prev, [cur.peerId]: cur }));
           }
-        }
-        if (msg.type === "welcome") {
-          if (typeof msg.code === "string" && msg.code !== latestCodeRef.current) {
-            lastRemoteCodeRef.current = msg.code;
-            onRemoteCode(msg.code);
-          } else if (!msg.code && latestCodeRef.current.trim()) {
-            ws.send(JSON.stringify({ type: "sync", code: latestCodeRef.current }));
+          if (msg.type === "welcome") {
+            if (typeof msg.code === "string" && msg.code !== latestCodeRef.current) {
+              lastRemoteCodeRef.current = msg.code;
+              onRemoteCode(msg.code);
+            } else if (!msg.code && latestCodeRef.current.trim()) {
+              ws.send(JSON.stringify({ type: "sync", code: latestCodeRef.current }));
+            }
+          } else if (msg.type === "sync" && typeof msg.code === "string") {
+            if (msg.code !== latestCodeRef.current) {
+              lastRemoteCodeRef.current = msg.code;
+              onRemoteCode(msg.code);
+            }
+          } else if (msg.type === "chat") {
+            const chatMsg = msg as unknown as CollabChatMessage;
+            setChatMessages((prev) => [...prev.slice(-49), chatMsg]);
           }
-        } else if (msg.type === "sync" && typeof msg.code === "string") {
-          if (msg.code !== latestCodeRef.current) {
-            lastRemoteCodeRef.current = msg.code;
-            onRemoteCode(msg.code);
-          }
-        } else if (msg.type === "chat") {
-          const chatMsg = msg as unknown as CollabChatMessage;
-          setChatMessages((prev) => [...prev.slice(-49), chatMsg]);
+        } catch {
+          // Ignore malformed WS message
         }
-      } catch {
-        // Ignore malformed WS message
-      }
+      };
+
+      ws.onclose = () => {
+        setConnected(false);
+        setPeers([]);
+        setRemoteCursors({});
+        if (!opened) {
+          setChatMessages([]);
+          if (onAuthError) onAuthError();
+          return;
+        }
+        if (!disposed) {
+          const delay = Math.min(15000, 2000 * Math.pow(2, attempt));
+          attempt += 1;
+          reconnectTimer = setTimeout(connect, delay);
+        }
+      };
     };
 
-    ws.onclose = () => {
-      setConnected(false);
-      setPeers([]);
-      setChatMessages([]);
-      setRemoteCursors({});
-      if (!opened && onAuthError) {
-        onAuthError();
-      }
-    };
+    connect();
 
     return () => {
-      ws.close();
+      disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      wsRef.current?.close();
       wsRef.current = null;
     };
   }, [roomId, pin, onRemoteCode, onAuthError]);
