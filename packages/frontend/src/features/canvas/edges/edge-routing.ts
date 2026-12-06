@@ -81,6 +81,18 @@ export function routeWithObstacleAvoidance(
     Math.abs(tCenter.y - sCenter.y) >= Math.abs(tCenter.x - sCenter.x);
 
   if (isVertical) {
+    const isClearCorridorX = (candX: number) => {
+      const minY = Math.min(sCenter.y, tCenter.y) + 4;
+      const maxY = Math.max(sCenter.y, tCenter.y) - 4;
+      return !allNodes.some((n) => {
+        if (n.id === sourceNode.id || n.id === targetNode.id) return false;
+        if ((n.type as string) === "system" || (n.type as string) === "boundary") return false;
+        if (isContainerOf(n, sourceNode) || isContainerOf(n, targetNode)) return false;
+        const b = getTightObstacleBounds(n, 6);
+        return b.left <= candX && b.right >= candX && b.top < maxY && b.bottom > minY;
+      });
+    };
+
     const maxRight = Math.max(
       ...obstacles.map((o) => getTightObstacleBounds(o, 16).right),
       getTightObstacleBounds(sourceNode, 12).right,
@@ -92,9 +104,14 @@ export function routeWithObstacleAvoidance(
       getTightObstacleBounds(targetNode, 12).left,
     );
     const avgX = (sCenter.x + tCenter.x) / 2;
-    const distRight = Math.abs(maxRight + 24 - avgX);
-    const distLeft = Math.abs(avgX - (minLeft - 24));
-    const bypassX = distLeft < distRight ? minLeft - 24 : maxRight + 24;
+    let candRight = maxRight + 24;
+    let candLeft = minLeft - 24;
+    // Nudge out if another column sits at candRight / candLeft
+    for (let step = 0; step < 4 && !isClearCorridorX(candRight); step++) candRight += 40;
+    for (let step = 0; step < 4 && !isClearCorridorX(candLeft); step++) candLeft -= 40;
+    const distRight = Math.abs(candRight - avgX);
+    const distLeft = Math.abs(avgX - candLeft);
+    const bypassX = distLeft < distRight ? candLeft : candRight;
 
     const wp1: Position = { x: bypassX, y: sCenter.y };
     const wp2: Position = { x: bypassX, y: tCenter.y };
@@ -191,6 +208,32 @@ export function buildAnchorAwarePath(
   const sourceIsHoriz = sourceAnchor === "left" || sourceAnchor === "right";
   const targetIsHoriz = targetAnchor === "left" || targetAnchor === "right";
 
+  // Snap near-aligned horizontal or vertical endpoints so same-row / same-col edges
+  // render as a clean straight line instead of having a tiny 2-12px orthogonal jog.
+  if (sourceIsHoriz && targetIsHoriz && Math.abs(srcPt.y - tgtPt.y) <= 12) {
+    const tSize = targetNode ? getVisualSize(targetNode) : null;
+    const withinTargetY =
+      !targetNode ||
+      !tSize ||
+      (srcPt.y >= targetNode.position.y + 6 &&
+        srcPt.y <= targetNode.position.y + tSize.height - 6);
+    if (withinTargetY) {
+      tgtPt.y = srcPt.y;
+      tEntry.y = sExit.y;
+    }
+  } else if (!sourceIsHoriz && !targetIsHoriz && Math.abs(srcPt.x - tgtPt.x) <= 12) {
+    const tSize = targetNode ? getVisualSize(targetNode) : null;
+    const withinTargetX =
+      !targetNode ||
+      !tSize ||
+      (srcPt.x >= targetNode.position.x + 6 &&
+        srcPt.x <= targetNode.position.x + tSize.width - 6);
+    if (withinTargetX) {
+      tgtPt.x = srcPt.x;
+      tEntry.x = sExit.x;
+    }
+  }
+
   const excludeIds = new Set<string>();
   if (sourceNode) excludeIds.add(sourceNode.id);
   if (targetNode) excludeIds.add(targetNode.id);
@@ -268,7 +311,7 @@ function routeBothHorizontal(
   excludeIds?: Set<string>,
   channelOffset: number = 0,
 ) {
-  if (Math.abs(sExit.y - tEntry.y) < 2) return; // Same Y — straight
+  if (Math.abs(sExit.y - tEntry.y) < 3) return; // Same Y — straight
   const effectiveOffset =
     channelOffset !== 0 ? channelOffset : parallelOffset * 0.7;
   let midX = (sExit.x + tEntry.x) / 2 + effectiveOffset;
@@ -311,7 +354,7 @@ function routeBothVertical(
   excludeIds?: Set<string>,
   channelOffset: number = 0,
 ) {
-  if (Math.abs(sExit.x - tEntry.x) < 2) return; // Same X — straight
+  if (Math.abs(sExit.x - tEntry.x) < 3) return; // Same X — straight
   const effectiveOffset =
     channelOffset !== 0 ? channelOffset : parallelOffset * 0.7;
   let midY = (sExit.y + tEntry.y) / 2 + effectiveOffset;

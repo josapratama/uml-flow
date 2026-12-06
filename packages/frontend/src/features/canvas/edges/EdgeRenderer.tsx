@@ -212,21 +212,6 @@ export function EdgeRenderer({
         targetNode,
         nodes,
       );
-      if (effectiveLaneOffset !== 0 && allPoints.length === 2) {
-        const p1 = allPoints[0];
-        const p2 = allPoints[1];
-        const dx = p2.x - p1.x;
-        const dy = p2.y - p1.y;
-        const len = Math.hypot(dx, dy);
-        if (len > 0) {
-          const nx = -dy / len;
-          const ny = dx / len;
-          allPoints = [
-            { x: p1.x + nx * effectiveLaneOffset, y: p1.y + ny * effectiveLaneOffset },
-            { x: p2.x + nx * effectiveLaneOffset, y: p2.y + ny * effectiveLaneOffset },
-          ];
-        }
-      }
     }
   }
 
