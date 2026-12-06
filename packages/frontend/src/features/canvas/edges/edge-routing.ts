@@ -125,6 +125,14 @@ export function routeWithObstacleAvoidance(
       endPt,
     ];
   } else {
+    const isClearSegment = (p1: Position, p2: Position) =>
+      !allNodes.some((n) => {
+        if (n.id === sourceNode.id || n.id === targetNode.id) return false;
+        if ((n.type as string) === "system" || (n.type as string) === "boundary") return false;
+        if (isContainerOf(n, sourceNode) || isContainerOf(n, targetNode)) return false;
+        return lineIntersectsBox(p1, p2, getTightObstacleBounds(n, 6));
+      });
+
     const maxBottom = Math.max(
       ...obstacles.map((o) => getTightObstacleBounds(o, 16).bottom),
       getTightObstacleBounds(sourceNode, 12).bottom,
@@ -136,21 +144,44 @@ export function routeWithObstacleAvoidance(
       getTightObstacleBounds(targetNode, 12).top,
     );
     const avgY = (sCenter.y + tCenter.y) / 2;
-    const distBottom = Math.abs(maxBottom + 24 - avgY);
-    const distTop = Math.abs(avgY - (minTop - 24));
-    const bypassY = distTop < distBottom ? minTop - 24 : maxBottom + 24;
+    let candBottom = maxBottom + 24;
+    let candTop = minTop - 24;
+    for (let step = 0; step < 4 && !isClearSegment({ x: sCenter.x, y: candBottom }, { x: tCenter.x, y: candBottom }); step++) {
+      candBottom += 36;
+    }
+    for (let step = 0; step < 4 && !isClearSegment({ x: sCenter.x, y: candTop }, { x: tCenter.x, y: candTop }); step++) {
+      candTop -= 36;
+    }
+    const distBottom = Math.abs(candBottom - avgY);
+    const distTop = Math.abs(avgY - candTop);
+    const bypassY = distTop < distBottom ? candTop : candBottom;
 
-    const wp1: Position = { x: sCenter.x, y: bypassY };
-    const wp2: Position = { x: tCenter.x, y: bypassY };
+    // If exiting vertically from sCenter.x hits another actor/node in the same column,
+    // step horizontally out into the clear corridor between source and target first.
+    const sVertBlocked = !isClearSegment(sCenter, { x: sCenter.x, y: bypassY });
+    const tVertBlocked = !isClearSegment({ x: tCenter.x, y: bypassY }, tCenter);
+    const dirX = tCenter.x >= sCenter.x ? 1 : -1;
+    const sBounds = getTightObstacleBounds(sourceNode, 12);
+    const tBounds = getTightObstacleBounds(targetNode, 12);
+    const exitX = sVertBlocked
+      ? (dirX > 0 ? sBounds.right + 28 : sBounds.left - 28)
+      : sCenter.x;
+    const entryX = tVertBlocked
+      ? (dirX > 0 ? tBounds.left - 28 : tBounds.right + 28)
+      : tCenter.x;
+
+    const wp1: Position = { x: exitX, y: sVertBlocked ? sCenter.y : bypassY };
+    const wp2: Position = { x: entryX, y: tVertBlocked ? tCenter.y : bypassY };
     const startPt = getConnectionPoint(sourceNode, wp1);
     const endPt = getConnectionPoint(targetNode, wp2);
 
-    return [
-      startPt,
-      { x: startPt.x, y: bypassY },
-      { x: endPt.x, y: bypassY },
-      endPt,
-    ];
+    const pts: Position[] = [startPt];
+    if (sVertBlocked) pts.push({ x: exitX, y: startPt.y });
+    pts.push({ x: exitX, y: bypassY });
+    pts.push({ x: entryX, y: bypassY });
+    if (tVertBlocked) pts.push({ x: entryX, y: endPt.y });
+    pts.push(endPt);
+    return deduplicatePoints(pts);
   }
 }
 
