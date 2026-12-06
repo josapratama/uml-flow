@@ -190,6 +190,19 @@ export function Canvas({
   onContextMenu,
 }: CanvasProps) {
   const [isPresentationMode, setIsPresentationMode] = useState(false);
+  const [followingPeerId, setFollowingPeerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!followingPeerId || !remoteCursors) return;
+    const cur = remoteCursors[followingPeerId];
+    if (!cur || !svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    setView((prev) => ({
+      ...prev,
+      offsetX: rect.width / 2 - cur.x * prev.scale,
+      offsetY: rect.height / 2 - cur.y * prev.scale,
+    }));
+  }, [followingPeerId, remoteCursors, svgRef, setView]);
   // --- Watermark State ---
   const [showWatermark, setShowWatermark] = useState<boolean>(() => {
     try {
@@ -829,6 +842,37 @@ export function Canvas({
             ))}
             <span className="font-semibold text-text truncate">{diagram.name}</span>
           </div>
+        </div>
+      )}
+
+      {/* Live Collaboration Peer Follow Bar */}
+      {remoteCursors && Object.keys(remoteCursors).length > 0 && (
+        <div
+          className={`absolute top-14 right-3 flex items-center gap-1.5 rounded-xl px-2.5 py-1 shadow-lg backdrop-blur-md z-10 border text-[11px] ${
+            canvasTheme === "dark"
+              ? "bg-surface-2/90 border-border/80 text-text"
+              : "bg-white/90 border-slate-200 text-slate-700"
+          }`}
+        >
+          <span className="text-[10px] text-text-muted">👥</span>
+          {Object.values(remoteCursors).map((cur) => {
+            const isFollowing = followingPeerId === cur.peerId;
+            return (
+              <button
+                key={cur.peerId}
+                type="button"
+                onClick={() => setFollowingPeerId(isFollowing ? null : cur.peerId)}
+                className={`px-2 py-0.5 rounded-full font-medium transition-all flex items-center gap-1 ${
+                  isFollowing ? "ring-2 ring-accent text-white" : "opacity-85 hover:opacity-100 text-white"
+                }`}
+                style={{ backgroundColor: cur.color }}
+                title={isFollowing ? "Berhenti mengikuti" : `Ikuti viewport ${cur.name}`}
+              >
+                <span>{isFollowing ? "👁️" : ""}</span>
+                <span>{cur.name}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 

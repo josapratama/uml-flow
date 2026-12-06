@@ -303,6 +303,55 @@ export function ImportModal({ isOpen, onClose, onImportDSL }: Props) {
             >
               PlantUML
             </button>
+            <input
+              type="file"
+              multiple
+              {...({ webkitdirectory: "", directory: "" } as any)}
+              className="hidden"
+              id="uml-folder-import"
+              onChange={async (e) => {
+                const files = Array.from(e.target.files || []).filter((f) => {
+                  const p = (f as any).webkitRelativePath || f.name;
+                  if (/node_modules|\.git|dist|build|vendor/.test(p)) return false;
+                  return /\.(sql|prisma|ts|tsx|mmd|puml)$/i.test(f.name);
+                }).slice(0, 40);
+                if (files.length === 0) {
+                  showToast(isId ? "Tidak ada file .sql/.prisma/.ts/.mmd/.puml di folder" : "No supported schema/code files found in folder", "error");
+                  return;
+                }
+                const byExt = (ext: RegExp) => files.filter((f) => ext.test(f.name));
+                const prismaFiles = byExt(/\.prisma$/i);
+                const sqlFiles = byExt(/\.sql$/i);
+                const tsFiles = byExt(/\.tsx?$/i);
+                const picked =
+                  prismaFiles.length > 0
+                    ? { list: prismaFiles, type: "prisma" as ImportSource }
+                    : sqlFiles.length > 0
+                      ? { list: sqlFiles, type: "sql" as ImportSource }
+                      : tsFiles.length > 0
+                        ? { list: tsFiles, type: "typescript" as ImportSource }
+                        : { list: files, type: "auto" as ImportSource };
+                const contents = await Promise.all(picked.list.map((f) => f.text()));
+                setSource(picked.type);
+                setInputText(contents.join("\n\n"));
+                const rootFolder = ((files[0] as any).webkitRelativePath || "").split("/")[0];
+                if (rootFolder) setDiagramName(rootFolder);
+                showToast(
+                  isId
+                    ? `Berhasil memuat ${picked.list.length} file (${picked.type}) dari folder`
+                    : `Loaded ${picked.list.length} ${picked.type} files from folder`,
+                  "success",
+                );
+                e.target.value = "";
+              }}
+            />
+            <label
+              htmlFor="uml-folder-import"
+              className="px-2 py-0.5 rounded bg-accent/15 border border-accent/40 text-accent hover:bg-accent/25 text-[11px] font-medium cursor-pointer"
+              title={isId ? "Scan folder proyek (.prisma, .sql, .ts)" : "Scan project folder (.prisma, .sql, .ts)"}
+            >
+              📁 {isId ? "Folder" : "Folder"}
+            </label>
           </div>
         </div>
 
