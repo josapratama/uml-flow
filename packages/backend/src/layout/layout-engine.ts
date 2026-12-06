@@ -505,6 +505,41 @@ export class LayoutEngine {
       col2.push(...col1.splice(half));
     }
 
+    // Barycenter vertical ordering: sort use cases in each column by average connected actor rank
+    // to minimize edge crossings; utility use cases connected to 3+ actors float to the top.
+    const actorRankMap = new Map<string, number>();
+    leftActors.forEach((a, idx) => {
+      actorRankMap.set(a.id, leftActors.length > 1 ? idx / (leftActors.length - 1) : 0.5);
+    });
+    rightActors.forEach((a, idx) => {
+      actorRankMap.set(a.id, rightActors.length > 1 ? idx / (rightActors.length - 1) : 0.5);
+    });
+    const declOrder = new Map<string, number>();
+    usecases.forEach((u, idx) => declOrder.set(u.id, idx));
+
+    const getBarycenterScore = (ucId: string): number => {
+      const connectedRanks: number[] = [];
+      for (const e of diagram.edges) {
+        const otherId = e.source === ucId ? e.target : e.target === ucId ? e.source : null;
+        if (otherId && actorRankMap.has(otherId)) {
+          connectedRanks.push(actorRankMap.get(otherId)!);
+        }
+      }
+      if (connectedRanks.length >= 3) return -1;
+      if (connectedRanks.length === 0) return 0.5;
+      return connectedRanks.reduce((sum, r) => sum + r, 0) / connectedRanks.length;
+    };
+
+    const sortByBarycenter = (list: typeof usecases) => {
+      list.sort((a, b) => {
+        const diff = getBarycenterScore(a.id) - getBarycenterScore(b.id);
+        if (Math.abs(diff) > 1e-4) return diff;
+        return (declOrder.get(a.id) ?? 0) - (declOrder.get(b.id) ?? 0);
+      });
+    };
+    sortByBarycenter(col1);
+    sortByBarycenter(col2);
+
     const startY = 120;
     const rowStep = 108;
     const col1X = 320;
