@@ -114,6 +114,8 @@ interface CanvasProps {
   onToggleSketchMode?: () => void;
   onOpenShortcuts?: () => void;
   onOpenLinkedDiagram?: (diagramId: string) => void;
+  subDiagramBreadcrumb?: Array<{ id: string; name: string }>;
+  onBreadcrumbBack?: (diagramId: string) => void;
   onContextMenu?: (
     e: React.MouseEvent,
     target: {
@@ -179,6 +181,8 @@ export function Canvas({
   onToggleSketchMode,
   onOpenShortcuts,
   onOpenLinkedDiagram,
+  subDiagramBreadcrumb,
+  onBreadcrumbBack,
   onContextMenu,
 }: CanvasProps) {
   const [isPresentationMode, setIsPresentationMode] = useState(false);
@@ -785,6 +789,42 @@ export function Canvas({
         onTogglePresentationMode={() => setIsPresentationMode((v) => !v)}
         onOpenShortcuts={onOpenShortcuts}
       />
+
+      {/* Floating Sub-Diagram Breadcrumb Bar */}
+      {subDiagramBreadcrumb && subDiagramBreadcrumb.length > 0 && onBreadcrumbBack && (
+        <div
+          className={`absolute top-3 left-3 flex items-center gap-1.5 rounded-xl px-3 py-1.5 shadow-lg backdrop-blur-md z-10 border text-xs ${
+            canvasTheme === "dark"
+              ? "bg-surface-2/90 border-border/80 text-text"
+              : "bg-white/90 border-slate-200 text-slate-700"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() =>
+              onBreadcrumbBack(subDiagramBreadcrumb[subDiagramBreadcrumb.length - 1].id)
+            }
+            className="px-2 py-0.5 rounded bg-accent/15 text-accent font-semibold hover:bg-accent/25 transition-colors"
+          >
+            ← Kembali
+          </button>
+          <div className="flex items-center gap-1 text-[11px] text-text-muted max-w-[260px] truncate">
+            {subDiagramBreadcrumb.map((item) => (
+              <React.Fragment key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => onBreadcrumbBack(item.id)}
+                  className="hover:text-accent truncate"
+                >
+                  {item.name}
+                </button>
+                <span>›</span>
+              </React.Fragment>
+            ))}
+            <span className="font-semibold text-text truncate">{diagram.name}</span>
+          </div>
+        </div>
+      )}
 
       {/* Interactive Presentation / Walkthrough Card */}
       {isPresentationMode && (

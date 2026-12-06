@@ -133,6 +133,7 @@ export default function App(props: AppProps = {}) {
     activeTabIdRef.current = id;
     setActiveTabId(id);
   }, []);
+  const [subDiagramStack, setSubDiagramStack] = useState<Array<{ id: string; name: string }>>([]);
 
   // --- UI panels ---
   const [showLibrary, setShowLibrary] = useState(false);
@@ -290,8 +291,7 @@ export default function App(props: AppProps = {}) {
           const newDiagram = result.diagram;
           const old = diagramHistory.state;
           if (old) {
-            // Carry styles over by alias → unique name (paired in order) → id.
-            // Each old node is used at most once so duplicate names never share a style.
+            // Carry styles, locked positions, and sub-diagram links over by alias → unique name → id.
             const used = new Set<string>();
             for (const node of newDiagram.nodes) {
               const free = old.nodes.filter((n) => !used.has(n.id));
@@ -304,13 +304,43 @@ export default function App(props: AppProps = {}) {
               if (oldNode) {
                 used.add(oldNode.id);
                 if ((oldNode as any).style) (node as any).style = (oldNode as any).style;
+                if ((oldNode as any).locked) {
+                  (node as any).locked = true;
+                  node.position = { ...oldNode.position };
+                }
+                if ((oldNode as any).linkedDiagramId) {
+                  (node as any).linkedDiagramId = (oldNode as any).linkedDiagramId;
+                }
               }
             }
+            const usedEdges = new Set<string>();
             for (const edge of newDiagram.edges) {
-              const oldEdge = old.edges.find(
-                (e) => e.source === edge.source && e.target === edge.target
-              );
-              if (oldEdge?.style) edge.style = oldEdge.style;
+              const oldEdge =
+                old.edges.find(
+                  (e) =>
+                    !usedEdges.has(e.id) &&
+                    e.source === edge.source &&
+                    e.target === edge.target &&
+                    e.type === edge.type
+                ) ||
+                old.edges.find(
+                  (e) =>
+                    !usedEdges.has(e.id) &&
+                    e.source === edge.source &&
+                    e.target === edge.target
+                );
+              if (oldEdge) {
+                usedEdges.add(oldEdge.id);
+                if (oldEdge.style) edge.style = oldEdge.style;
+                if (oldEdge.waypoints?.length) edge.waypoints = oldEdge.waypoints;
+                if (oldEdge.label && (oldEdge.label.offsetX || oldEdge.label.offsetY)) {
+                  edge.label = {
+                    ...(edge.label || { text: "" }),
+                    offsetX: oldEdge.label.offsetX,
+                    offsetY: oldEdge.label.offsetY,
+                  };
+                }
+              }
             }
           }
           // Recalculate node sizes using getVisualSize for all node types
@@ -1418,7 +1448,26 @@ export default function App(props: AppProps = {}) {
         onOpenLinkedDiagram={(diagramId) => {
           const target = storage.get(diagramId);
           if (target) {
+            if (activeTabId) {
+              setSubDiagramStack((prev) => [
+                ...prev.filter((item) => item.id !== activeTabId),
+                { id: activeTabId, name: diagram?.name || "Diagram" },
+              ]);
+            }
             handleOpenTab(target);
+          }
+        }}
+        subDiagramBreadcrumb={subDiagramStack}
+        onBreadcrumbBack={(targetId) => {
+          const target = storage.get(targetId);
+          if (target) {
+            setSubDiagramStack((prev) => {
+              const idx = prev.findIndex((i) => i.id === targetId);
+              return idx >= 0 ? prev.slice(0, idx) : [];
+            });
+            handleOpenTab(target);
+          } else {
+            setSubDiagramStack([]);
           }
         }}
       />

@@ -135,7 +135,7 @@ async function callAiHub(
         { role: "user", content: userContent },
       ],
       temperature: 0.4,
-      max_tokens: 1800,
+      max_tokens: 4096,
     }),
     signal: AbortSignal.timeout(30_000),
   });

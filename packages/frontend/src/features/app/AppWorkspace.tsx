@@ -73,6 +73,8 @@ export interface AppWorkspaceProps {
   onOpenShortcuts?: () => void;
   availableDiagrams?: Array<{ id: string; name: string; type?: string }>;
   onOpenLinkedDiagram?: (diagramId: string) => void;
+  subDiagramBreadcrumb?: Array<{ id: string; name: string }>;
+  onBreadcrumbBack?: (diagramId: string) => void;
 }
 
 export function AppWorkspace(props: AppWorkspaceProps) {
@@ -229,6 +231,8 @@ export function AppWorkspace(props: AppWorkspaceProps) {
               onToggleSketchMode={props.onToggleSketchMode}
               onOpenShortcuts={props.onOpenShortcuts}
               onOpenLinkedDiagram={props.onOpenLinkedDiagram}
+              subDiagramBreadcrumb={props.subDiagramBreadcrumb}
+              onBreadcrumbBack={props.onBreadcrumbBack}
             />
           </div>
         )}

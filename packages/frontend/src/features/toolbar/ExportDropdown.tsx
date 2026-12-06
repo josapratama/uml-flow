@@ -37,6 +37,13 @@ function getExportOptions(locale: Locale): ExportOption[] {
       category: "doc",
     },
     {
+      id: "report-bundle",
+      label: isId ? "Paket Laporan Sekali Klik (PNG + SVG + MD)" : "One-Click Report Bundle (PNG + SVG + MD)",
+      icon: "🗂️",
+      description: isId ? "Unduh gambar PNG, vektor SVG & ringkasan relasi Markdown sekaligus" : "Download PNG, SVG & Markdown relation summary together",
+      category: "doc",
+    },
+    {
       id: "srs-word",
       label: isId ? "Dokumen SRS & Bab 3 Skripsi (.doc Word)" : "Full SRS & Thesis Report (.doc Word)",
       icon: "📘",

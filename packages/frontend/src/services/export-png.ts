@@ -25,6 +25,7 @@ function calculateContentBBox(
         const fill = child.getAttribute("fill");
         const w = parseFloat(child.getAttribute("width") || "0");
         const h = parseFloat(child.getAttribute("height") || "0");
+        if (w >= 10000 || h >= 10000) continue;
         if (fill === "transparent" && (w >= 500 || h >= 500)) continue;
       }
 
@@ -33,8 +34,8 @@ function calculateContentBBox(
         if (
           bbox.width > 0 &&
           bbox.height > 0 &&
-          bbox.width < 3000 &&
-          bbox.height < 3000
+          bbox.width < 20000 &&
+          bbox.height < 20000
         ) {
           minX = Math.min(minX, bbox.x);
           minY = Math.min(minY, bbox.y);
@@ -58,8 +59,8 @@ function calculateContentBBox(
     if (
       fullBBox.width > 0 &&
       fullBBox.height > 0 &&
-      fullBBox.width < 3000 &&
-      fullBBox.height < 3000
+      fullBBox.width < 20000 &&
+      fullBBox.height < 20000
     ) {
       return fullBBox;
     }

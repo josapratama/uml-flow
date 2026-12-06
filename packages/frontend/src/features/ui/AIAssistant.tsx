@@ -64,6 +64,7 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
   const [showSettings, setShowSettings] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
+  const [previousDsl, setPreviousDsl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -131,7 +132,16 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
 
   const handleApply = () => {
     if (preview) {
+      if (currentDsl?.trim()) setPreviousDsl(currentDsl);
       onGenerate(preview);
+      onClose();
+    }
+  };
+
+  const handleRevert = () => {
+    if (previousDsl) {
+      onGenerate(previousDsl);
+      setPreviousDsl(null);
       onClose();
     }
   };
@@ -464,6 +474,24 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
                   {isId ? "Bersihkan" : "Clear"}
                 </button>
               </div>
+              {mode === "improve" && currentDsl?.trim() && (() => {
+                const oldLines = new Set(currentDsl.split("\n").map((l) => l.trim()).filter(Boolean));
+                const newLines = new Set(preview.split("\n").map((l) => l.trim()).filter(Boolean));
+                let added = 0;
+                let removed = 0;
+                newLines.forEach((l) => { if (!oldLines.has(l)) added++; });
+                oldLines.forEach((l) => { if (!newLines.has(l)) removed++; });
+                return (
+                  <div className="mb-1.5 flex items-center gap-2 text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-green-500/15 text-green-600 font-semibold">
+                      +{added} {isId ? "baris baru" : "added"}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-red-500/15 text-red-500 font-semibold">
+                      -{removed} {isId ? "baris diubah/dihapus" : "removed"}
+                    </span>
+                  </div>
+                );
+              })()}
               <pre className="px-3 py-2 bg-surface text-[11px] font-mono text-text rounded border border-border overflow-auto max-h-40 whitespace-pre-wrap">
                 {preview}
               </pre>
@@ -525,6 +553,15 @@ export function AIAssistant({ isOpen, onClose, onGenerate, currentDsl }: Props) 
                 ⬇ .md
               </button>
             </>
+          )}
+          {previousDsl && (
+            <button
+              onClick={handleRevert}
+              className="px-3 py-2 text-xs font-medium bg-amber-500/15 border border-amber-500/40 text-amber-600 hover:bg-amber-500/25 rounded transition-colors"
+              title={isId ? "Kembalikan ke DSL sebelum AI Apply" : "Revert to previous DSL"}
+            >
+              ↩ {isId ? "Revert" : "Revert"}
+            </button>
           )}
           <button
             onClick={onClose}

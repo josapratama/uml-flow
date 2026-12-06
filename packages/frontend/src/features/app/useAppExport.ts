@@ -139,6 +139,33 @@ export function useAppExport({
             }
             break;
           }
+          case "report-bundle": {
+            const el = document.querySelector(".canvas-svg-element") as SVGSVGElement | null;
+            if (el) {
+              const { exportAsPNG } = await import("../../services/export-png");
+              await exportAsPNG(el, `${diagram.name}.png`, { background: "white" });
+            }
+            const svg = await api.exportDiagram(diagram, { format: "svg" });
+            downloadFile(svg, `${diagram.name}.svg`, "image/svg+xml");
+
+            const actors = diagram.nodes.filter((n) => (n.type as string) === "actor");
+            const usecases = diagram.nodes.filter((n) => (n.type as string) === "usecase");
+            const nodeMap = new Map(diagram.nodes.map((n) => [n.id, n.name]));
+            let md = `# ${diagram.name}\n\n- Tipe: \`${diagram.type}\`\n- Total Node: ${diagram.nodes.length}\n- Total Relasi: ${diagram.edges.length}\n\n`;
+            if (actors.length > 0) {
+              md += `## Aktor (${actors.length})\n${actors.map((a) => `- ${a.name}`).join("\n")}\n\n`;
+            }
+            if (usecases.length > 0) {
+              md += `## Use Case (${usecases.length})\n${usecases.map((u) => `- ${u.name}`).join("\n")}\n\n`;
+            }
+            md += `## Daftar Relasi (${diagram.edges.length})\n| Sumber | Tipe | Target | Label |\n|---|---|---|---|\n`;
+            md += diagram.edges
+              .map((e) => `| ${nodeMap.get(e.source) || e.source} | ${e.type} | ${nodeMap.get(e.target) || e.target} | ${e.label?.text || e.condition || "-"} |`)
+              .join("\n");
+            downloadFile(md, `${diagram.name}_laporan.md`, "text/markdown");
+            showToast(isId ? "Paket laporan (PNG + SVG + MD) berhasil diunduh" : "Report bundle (PNG + SVG + MD) downloaded", "success");
+            break;
+          }
           case "srs-word": {
             const el = document.querySelector(
               ".canvas-svg-element"
