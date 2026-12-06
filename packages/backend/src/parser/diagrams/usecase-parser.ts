@@ -111,6 +111,7 @@ export class UseCaseDiagramParser extends BaseDiagramParser {
       position: { x: 0, y: 0 },
       size: { width: 300, height: 400 },
     };
+    this.diagram.nodes.push(node);
     if (this.currentToken()?.value === "{") {
       this.advance();
       this.skipNewlines();
@@ -120,12 +121,10 @@ export class UseCaseDiagramParser extends BaseDiagramParser {
       ) {
         this.skipNewlines();
         if (this.currentToken()?.value === "}") break;
-        if (this.currentToken()?.value === "usecase") this.parseUseCase();
-        else this.advance();
+        this.parseElement();
         this.skipNewlines();
       }
       if (this.currentToken()?.value === "}") this.advance();
     }
-    this.diagram.nodes.push(node);
   }
 }

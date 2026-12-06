@@ -27,6 +27,10 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code }),
     });
+    if (res.status === 400) {
+      const data = await res.json().catch(() => null);
+      if (data && Array.isArray(data.errors)) return data as ParseResult;
+    }
     if (!res.ok) throw new Error(`API error: ${res.status}`);
     return res.json();
   },
@@ -55,6 +59,10 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code, layoutOptions, preset }),
     });
+    if (res.status === 400) {
+      const data = await res.json().catch(() => null);
+      if (data && Array.isArray(data.errors)) return data as ParseResult;
+    }
     if (!res.ok) throw new Error(`API error: ${res.status}`);
     return res.json();
   },

@@ -419,15 +419,28 @@ function escapeUseCaseText(text: string): string {
 
 function generateUseCaseDSL(diagram: Diagram): string {
   let dsl = "";
-  for (const node of diagram.nodes as any[]) {
+  const actors = (diagram.nodes as any[]).filter((n) => n.type === "actor");
+  const systems = (diagram.nodes as any[]).filter((n) => n.type === "system");
+  const usecases = (diagram.nodes as any[]).filter((n) => n.type === "usecase");
+
+  for (const node of actors) {
     const aliasStr = node.alias ? ` as ${node.alias}` : "";
-    const escaped = escapeUseCaseText(node.name);
-    if (node.type === "actor") {
-      dsl += `actor ${formatName(node.name)}${aliasStr}\n`;
-    } else if (node.type === "usecase") {
-      dsl += `usecase "${escaped}"${aliasStr}\n`;
-    } else if (node.type === "system") {
-      dsl += `system "${escaped}"\n`;
+    dsl += `actor ${formatName(node.name)}${aliasStr}\n`;
+  }
+  if (actors.length > 0) dsl += "\n";
+
+  if (systems.length > 0) {
+    const sys = systems[0];
+    dsl += `system "${escapeUseCaseText(sys.name)}" {\n`;
+    for (const uc of usecases) {
+      const aliasStr = uc.alias ? ` as ${uc.alias}` : "";
+      dsl += `  usecase "${escapeUseCaseText(uc.name)}"${aliasStr}\n`;
+    }
+    dsl += "}\n";
+  } else {
+    for (const uc of usecases) {
+      const aliasStr = uc.alias ? ` as ${uc.alias}` : "";
+      dsl += `usecase "${escapeUseCaseText(uc.name)}"${aliasStr}\n`;
     }
   }
   dsl += "\n";
