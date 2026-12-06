@@ -17,8 +17,17 @@ interface Props {
   onOpenGlobalStyle?: () => void;
   onUpdateNode?: (
     nodeId: string,
-    patch: { name?: string; width?: number; height?: number; swimlane?: string },
+    patch: {
+      name?: string;
+      width?: number;
+      height?: number;
+      swimlane?: string;
+      locked?: boolean;
+      linkedDiagramId?: string;
+    },
   ) => void;
+  availableDiagrams?: Array<{ id: string; name: string; type?: string }>;
+  onOpenLinkedDiagram?: (diagramId: string) => void;
   onLiveUpdate?: (nodeId: string, patch: { name?: string }) => void;
   onAutoFit?: (nodeId: string) => void;
   onApplyStyleToType?: (nodeId: string) => void;
@@ -103,6 +112,8 @@ export function PropertyPanel({
   onDeleteMethod,
   onAddERDColumn,
   onDeleteERDColumn,
+  availableDiagrams,
+  onOpenLinkedDiagram,
 }: Props) {
   const { t, locale } = useI18n();
   const isId = locale === "id";
@@ -231,8 +242,71 @@ export function PropertyPanel({
           </PropRow>
 
           <PropRow label={isId ? "Posisi" : "Position"}>
-            x: {Math.round(node.position.x)}, y: {Math.round(node.position.y)}
+            <div className="flex items-center justify-between gap-2">
+              <span>
+                x: {Math.round(node.position.x)}, y: {Math.round(node.position.y)}
+              </span>
+              {onUpdateNode && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateNode(node.id, { locked: !(node as any).locked })}
+                  className={`px-2 py-0.5 text-[10px] rounded border transition-colors ${
+                    (node as any).locked
+                      ? "bg-amber-500/15 border-amber-500/50 text-amber-500 font-semibold"
+                      : "bg-surface-3 border-border text-text-muted hover:text-text"
+                  }`}
+                  title={
+                    isId
+                      ? "Kunci posisi agar tidak berubah saat tata ulang atau drag"
+                      : "Lock position to prevent drag and auto-layout changes"
+                  }
+                >
+                  {(node as any).locked
+                    ? isId
+                      ? "🔒 Terkunci"
+                      : "🔒 Locked"
+                    : isId
+                      ? "🔓 Kunci"
+                      : "🔓 Lock"}
+                </button>
+              )}
+            </div>
           </PropRow>
+
+          {availableDiagrams && availableDiagrams.length > 0 && onUpdateNode && (
+            <PropRow label={isId ? "Tautan Sub-Diagram" : "Sub-Diagram Link"}>
+              <div className="flex items-center gap-1.5">
+                <select
+                  className={inputCls}
+                  value={(node as any).linkedDiagramId || ""}
+                  onChange={(e) =>
+                    onUpdateNode(node.id, { linkedDiagramId: e.target.value })
+                  }
+                >
+                  <option value="">
+                    {isId ? "-- Tidak ada tautan --" : "-- None --"}
+                  </option>
+                  {availableDiagrams.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} {d.type ? `(${d.type})` : ""}
+                    </option>
+                  ))}
+                </select>
+                {(node as any).linkedDiagramId && onOpenLinkedDiagram && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenLinkedDiagram((node as any).linkedDiagramId)
+                    }
+                    className="px-2 py-1.5 text-xs bg-accent text-white rounded hover:opacity-90 shrink-0"
+                    title={isId ? "Buka sub-diagram" : "Open sub-diagram"}
+                  >
+                    ↗
+                  </button>
+                )}
+              </div>
+            </PropRow>
+          )}
 
           <div>
             <div className="flex gap-2">

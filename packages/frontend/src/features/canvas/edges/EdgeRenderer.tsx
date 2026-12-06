@@ -52,6 +52,9 @@ interface EdgeRendererProps {
     point: Position,
     e: React.MouseEvent,
   ) => void;
+  viewScale?: number;
+  occupiedLabelBoxes?: import("./EdgeLabels").LabelBox[];
+  onLabelMove?: (edgeId: string, offsetX: number, offsetY: number) => void;
 }
 
 export function EdgeRenderer({
@@ -75,6 +78,9 @@ export function EdgeRenderer({
   onEndpointDrag,
   onEndpointDragStart,
   onContextMenu,
+  viewScale,
+  occupiedLabelBoxes,
+  onLabelMove,
 }: EdgeRendererProps) {
   const sourceNode = nodes.find((n) => n.id === edge.source);
   const targetNode = nodes.find((n) => n.id === edge.target);
@@ -380,6 +386,9 @@ export function EdgeRenderer({
         labelOffset={labelOffset}
         nodes={nodes}
         isBezier={isBezierCurve && allPoints.length === 4}
+        viewScale={viewScale}
+        occupiedBoxes={occupiedLabelBoxes}
+        onLabelMove={onLabelMove}
       />
     </g>
   );

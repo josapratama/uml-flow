@@ -9,6 +9,7 @@ interface Props {
   onLabelEdit: (edgeId: string, label: string) => void;
   onTypeChange: (edgeId: string, type: string) => void;
   onReverse: (edgeId: string) => void;
+  onLabelMove?: (edgeId: string, offsetX: number, offsetY: number) => void;
   onOpenStyle: () => void;
 }
 
@@ -34,6 +35,7 @@ export function EdgePropertyPanel({
   onLabelEdit,
   onTypeChange,
   onReverse,
+  onLabelMove,
   onOpenStyle,
 }: Props) {
   const { locale } = useI18n();
@@ -116,6 +118,52 @@ export function EdgePropertyPanel({
         >
           🎨 {isId ? "Style garis" : "Line style"}
         </button>
+
+        {onLabelMove && (
+          <div className="pt-2 border-t border-border/60 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] uppercase tracking-wider text-text-muted">
+                {isId ? "Posisi Label / Badge" : "Label / Badge Position"}
+              </span>
+              {((edge as any)?.label?.offsetX || (edge as any)?.label?.offsetY) ? (
+                <button
+                  type="button"
+                  onClick={() => onLabelMove(edge.id, 0, 0)}
+                  className="text-[10px] text-accent hover:underline"
+                >
+                  {isId ? "Reset" : "Reset"}
+                </button>
+              ) : null}
+            </div>
+            <div className="grid grid-cols-4 gap-1">
+              {[
+                { label: "←", dx: -24, dy: 0, title: isId ? "Geser Kiri" : "Move Left" },
+                { label: "↑", dx: 0, dy: -16, title: isId ? "Geser Atas" : "Move Up" },
+                { label: "↓", dx: 0, dy: 16, title: isId ? "Geser Bawah" : "Move Down" },
+                { label: "→", dx: 24, dy: 0, title: isId ? "Geser Kanan" : "Move Right" },
+              ].map((btn) => (
+                <button
+                  key={btn.label}
+                  type="button"
+                  title={btn.title}
+                  onClick={() => {
+                    const ox = (edge as any)?.label?.offsetX || 0;
+                    const oy = (edge as any)?.label?.offsetY || 0;
+                    onLabelMove(edge.id, ox + btn.dx, oy + btn.dy);
+                  }}
+                  className="py-1 text-xs bg-surface-3 border border-border rounded hover:border-accent hover:text-accent transition-colors"
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
+            <div className="text-[10px] text-text-muted">
+              {isId
+                ? "Tip: Anda juga bisa langsung drag badge di kanvas."
+                : "Tip: You can also drag the badge directly on the canvas."}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -198,8 +198,15 @@ export function useEdgeActions({ diagram, history }: ActionDeps) {
       history.replace({
         ...diagram,
         edges: diagram.edges.map((e) => {
-          if (e.id !== edgeId || !e.label) return e;
-          return { ...e, label: { ...e.label, offsetX, offsetY } };
+          if (e.id !== edgeId) return e;
+          return {
+            ...e,
+            label: {
+              ...(e.label || { text: "" }),
+              offsetX,
+              offsetY,
+            },
+          };
         }),
       });
     },

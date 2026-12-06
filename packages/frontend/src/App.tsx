@@ -1411,6 +1411,16 @@ export default function App(props: AppProps = {}) {
         canvasSketchMode={canvasSketchMode}
         onToggleSketchMode={() => setCanvasSketchMode((v) => !v)}
         onOpenShortcuts={() => setShowShortcuts(true)}
+        availableDiagrams={storage
+          .list()
+          .filter((d) => d.id !== activeTabId)
+          .map((d) => ({ id: d.id, name: d.name, type: d.type }))}
+        onOpenLinkedDiagram={(diagramId) => {
+          const target = storage.get(diagramId);
+          if (target) {
+            handleOpenTab(target);
+          }
+        }}
       />
 
       {!isEmbed && (

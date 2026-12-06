@@ -10,7 +10,7 @@ export function useNodeActions({ diagram, history, snapEnabled }: ActionDeps) {
     (nodeId: string, x: number, y: number) => {
       if (!diagram) return;
       const targetNode = diagram.nodes.find((n) => n.id === nodeId);
-      if (!targetNode) return;
+      if (!targetNode || (targetNode as any).locked) return;
       const targetX = snapEnabled ? snapToGrid(x) : x;
       const targetY = snapEnabled ? snapToGrid(y) : y;
       const dx = targetX - targetNode.position.x;
@@ -215,11 +215,18 @@ export function useNodeActions({ diagram, history, snapEnabled }: ActionDeps) {
     [diagram, history],
   );
 
-  /** Edit name, size, or swimlane from the properties panel. */
+  /** Edit name, size, swimlane, lock state, or sub-diagram link from the properties panel. */
   const nodeUpdate = useCallback(
     (
       nodeId: string,
-      patch: { name?: string; width?: number; height?: number; swimlane?: string },
+      patch: {
+        name?: string;
+        width?: number;
+        height?: number;
+        swimlane?: string;
+        locked?: boolean;
+        linkedDiagramId?: string;
+      },
     ) => {
       if (!diagram) return;
       const node = diagram.nodes.find((n) => n.id === nodeId);
@@ -228,11 +235,26 @@ export function useNodeActions({ diagram, history, snapEnabled }: ActionDeps) {
         nodeRename(nodeId, patch.name);
         return;
       }
-      if (patch.swimlane !== undefined) {
+      if (
+        patch.swimlane !== undefined ||
+        patch.locked !== undefined ||
+        patch.linkedDiagramId !== undefined
+      ) {
         history.set({
           ...diagram,
           nodes: diagram.nodes.map((n) =>
-            n.id === nodeId ? { ...n, swimlane: patch.swimlane || undefined } : n,
+            n.id === nodeId
+              ? {
+                  ...n,
+                  ...(patch.swimlane !== undefined
+                    ? { swimlane: patch.swimlane || undefined }
+                    : {}),
+                  ...(patch.locked !== undefined ? { locked: patch.locked } : {}),
+                  ...(patch.linkedDiagramId !== undefined
+                    ? { linkedDiagramId: patch.linkedDiagramId || undefined }
+                    : {}),
+                }
+              : n,
           ),
         });
         return;

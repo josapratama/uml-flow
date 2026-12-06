@@ -71,6 +71,8 @@ export interface AppWorkspaceProps {
   canvasSketchMode?: boolean;
   onToggleSketchMode?: () => void;
   onOpenShortcuts?: () => void;
+  availableDiagrams?: Array<{ id: string; name: string; type?: string }>;
+  onOpenLinkedDiagram?: (diagramId: string) => void;
 }
 
 export function AppWorkspace(props: AppWorkspaceProps) {
@@ -198,6 +200,7 @@ export function AppWorkspace(props: AppWorkspaceProps) {
               onAddMessage={actions.addMessage}
               onAddEdge={actions.addEdge}
               onEdgeLabelEdit={actions.edgeLabelEdit}
+              onEdgeLabelMove={actions.edgeLabelMove}
               onAlignNodes={actions.alignNodes}
               onDistributeNodes={actions.distributeNodes}
               onDragStart={onDragStart}
@@ -225,6 +228,7 @@ export function AppWorkspace(props: AppWorkspaceProps) {
               canvasSketchMode={props.canvasSketchMode}
               onToggleSketchMode={props.onToggleSketchMode}
               onOpenShortcuts={props.onOpenShortcuts}
+              onOpenLinkedDiagram={props.onOpenLinkedDiagram}
             />
           </div>
         )}
@@ -259,6 +263,8 @@ export function AppWorkspace(props: AppWorkspaceProps) {
             onDeleteMethod={actions.deleteMethod}
             onAddERDColumn={actions.addERDColumn}
             onDeleteERDColumn={actions.deleteERDColumn}
+            availableDiagrams={props.availableDiagrams}
+            onOpenLinkedDiagram={props.onOpenLinkedDiagram}
           />
         )}
 
@@ -270,6 +276,7 @@ export function AppWorkspace(props: AppWorkspaceProps) {
             onLabelEdit={actions.edgeLabelEdit}
             onTypeChange={actions.edgeTypeChange}
             onReverse={actions.edgeReverse}
+            onLabelMove={actions.edgeLabelMove}
             onOpenStyle={() => onOpenStylePanel("edge")}
           />
         )}

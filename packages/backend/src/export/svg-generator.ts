@@ -576,10 +576,14 @@ function renderEdge(edge: any): string {
   if (!edge.points || edge.points.length < 2) return "";
   const points = edge.points;
   let d = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 1; i < points.length; i++)
-    d += ` L ${points[i].x} ${points[i].y}`;
+  if (points.length === 4 && edge.style?.curved) {
+    d += ` C ${points[1].x} ${points[1].y}, ${points[2].x} ${points[2].y}, ${points[3].x} ${points[3].y}`;
+  } else {
+    for (let i = 1; i < points.length; i++)
+      d += ` L ${points[i].x} ${points[i].y}`;
+  }
 
-  const dash = ["dependency", "realization"].includes(edge.type)
+  const dash = ["dependency", "realization", "include", "extend"].includes(edge.type)
     ? ' stroke-dasharray="5,5"'
     : "";
 
@@ -606,13 +610,36 @@ function renderEdge(edge: any): string {
 
   let svg = `<path d="${d}" fill="none" stroke="#666" stroke-width="1.5"${dash} marker-end="${markerEnd}"${markerStart ? ` marker-start="${markerStart}"` : ""}/>`;
 
+  const mid = getPathMidpoint(points);
+  const first = points[0];
+  const last = points[points.length - 1];
+  const dx = last.x - first.x;
+  const dy = last.y - first.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const ox = typeof edge.label === "object" ? (edge.label?.offsetX || 0) : 0;
+  const oy = typeof edge.label === "object" ? (edge.label?.offsetY || 0) : 0;
+
+  if (edge.type === "include" || edge.type === "extend") {
+    const isMostlyVertical = Math.abs(nx) > Math.abs(ny);
+    const bx = mid.x + (isMostlyVertical ? (nx >= 0 ? 44 : -44) : 0) + ox;
+    const by = mid.y + (isMostlyVertical ? 0 : -18) + oy;
+    const isInc = edge.type === "include";
+    const fill = isInc ? "#e0e7ff" : "#fef3c7";
+    const stroke = isInc ? "#6366f1" : "#d97706";
+    const textFill = isInc ? "#4338ca" : "#b45309";
+    const badgeText = isInc ? "«include»" : "«extend»";
+    svg += `<rect x="${bx - 34}" y="${by - 9}" width="68" height="18" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
+    svg += `<text x="${bx}" y="${by + 3.5}" font-size="10" font-weight="700" font-family="sans-serif" fill="${textFill}" text-anchor="middle">${badgeText}</text>`;
+  }
+
   const labelText =
     typeof edge.label === "string"
       ? edge.label
       : edge.label?.text || edge.condition || "";
-  if (labelText) {
-    const mid = getPathMidpoint(points);
-    svg += `<text x="${mid.x}" y="${mid.y - 8}" font-size="11" font-family="sans-serif" fill="#444" text-anchor="middle">${escapeXml(labelText)}</text>`;
+  if (labelText && labelText.trim()) {
+    svg += `<text x="${mid.x + ox}" y="${mid.y - 8 + oy}" font-size="11" font-family="sans-serif" fill="#444" text-anchor="middle">${escapeXml(labelText)}</text>`;
   }
   return svg;
 }

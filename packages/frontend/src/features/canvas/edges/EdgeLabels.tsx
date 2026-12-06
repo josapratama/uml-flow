@@ -3,6 +3,13 @@ import type { Edge, DiagramNode, Position } from "@uml-editor/shared";
 import { getMidpoint, getPathPointAndNormal } from "./edge-geometry";
 import { isContainerOf } from "../utils/anchor-utils";
 
+export interface LabelBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 interface EdgeLabelsProps {
   edge: Edge;
   allPoints: Position[];
@@ -12,6 +19,68 @@ interface EdgeLabelsProps {
   labelOffset?: number;
   nodes?: DiagramNode[];
   isBezier?: boolean;
+  viewScale?: number;
+  occupiedBoxes?: LabelBox[];
+  onLabelMove?: (edgeId: string, offsetX: number, offsetY: number) => void;
+}
+
+function boxesOverlap(a: LabelBox, b: LabelBox, pad = 4): boolean {
+  return (
+    a.x - a.w / 2 - pad < b.x + b.w / 2 &&
+    a.x + a.w / 2 + pad > b.x - b.w / 2 &&
+    a.y - a.h / 2 - pad < b.y + b.h / 2 &&
+    a.y + a.h / 2 + pad > b.y - b.h / 2
+  );
+}
+
+function resolveLabelPosition(
+  initX: number,
+  initY: number,
+  w: number,
+  h: number,
+  hasManualOffset: boolean,
+  nodes: DiagramNode[],
+  sourceId: string,
+  targetId: string,
+  occupiedBoxes?: LabelBox[],
+): { x: number; y: number } {
+  let x = initX;
+  let y = initY;
+
+  if (!hasManualOffset && nodes.length > 0) {
+    const sNode = nodes.find((n) => n.id === sourceId);
+    const tNode = nodes.find((n) => n.id === targetId);
+
+    for (const n of nodes) {
+      if (n.id === sourceId || n.id === targetId) continue;
+      if (isContainerOf(n, sNode) || isContainerOf(n, tNode)) continue;
+      if (isContainerOf(sNode, n) || isContainerOf(tNode, n)) continue;
+
+      const pad = 6;
+      if (
+        x + w / 2 >= n.position.x - pad &&
+        x - w / 2 <= n.position.x + n.size.width + pad &&
+        y + h / 2 >= n.position.y - pad &&
+        y - h / 2 <= n.position.y + n.size.height + pad
+      ) {
+        const nCenterY = n.position.y + n.size.height / 2;
+        y = y < nCenterY ? n.position.y - h / 2 - 6 : n.position.y + n.size.height + h / 2 + 6;
+        break;
+      }
+    }
+  }
+
+  if (!hasManualOffset && occupiedBoxes && occupiedBoxes.length > 0) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const candidate: LabelBox = { x, y, w, h };
+      if (!occupiedBoxes.some((b) => boxesOverlap(candidate, b))) break;
+      const step = (Math.floor(attempt / 2) + 1) * (h + 6);
+      y = initY + (attempt % 2 === 0 ? -step : step);
+    }
+  }
+
+  occupiedBoxes?.push({ x, y, w, h });
+  return { x, y };
 }
 
 export function EdgeLabels({
@@ -23,6 +92,9 @@ export function EdgeLabels({
   labelOffset = 0,
   nodes = [],
   isBezier = false,
+  viewScale = 1,
+  occupiedBoxes,
+  onLabelMove,
 }: EdgeLabelsProps) {
   const mid = getMidpoint(allPoints);
   // Compute point and normal vector along path at designated ratio (avoiding corners/siku, exact for Bezier)
@@ -36,58 +108,102 @@ export function EdgeLabels({
           : -14
         : -10;
 
-  let labelX = point.x + normal.x * shiftDist + (edge.label?.offsetX || 0);
-  let labelY = point.y + normal.y * shiftDist + (edge.label?.offsetY || 0);
-
-  // Auto-offset if label overlaps an unrelated node (except source/target or parent container)
-  if (edge.label && nodes.length > 0) {
-    const sNode = nodes.find((n) => n.id === edge.source);
-    const tNode = nodes.find((n) => n.id === edge.target);
-
-    for (const n of nodes) {
-      if (n.id === edge.source || n.id === edge.target) continue;
-      // Do NOT treat parent container or subnodes as obstacle!
-      if (isContainerOf(n, sNode) || isContainerOf(n, tNode)) continue;
-      if (isContainerOf(sNode, n) || isContainerOf(tNode, n)) continue;
-
-      const pad = 6;
-      if (
-        labelX >= n.position.x - pad &&
-        labelX <= n.position.x + n.size.width + pad &&
-        labelY >= n.position.y - pad &&
-        labelY <= n.position.y + n.size.height + pad
-      ) {
-        // Shift label cleanly above or below the obstacle along its edge
-        const nCenterY = n.position.y + n.size.height / 2;
-        if (labelY < nCenterY) {
-          labelY = n.position.y - 14;
-        } else {
-          labelY = n.position.y + n.size.height + 14;
-        }
-        break;
-      }
-    }
-  }
-
-  const boxW = Math.max(32, (edge.label?.text?.length || 4) * 7.2 + 16);
+  const hasManualOffset = Boolean(edge.label?.offsetX || edge.label?.offsetY);
+  const labelText = edge.label?.text?.trim() || "";
+  const boxW = Math.max(32, (labelText.length || 4) * 7.2 + 16);
   const boxH = 20;
+
+  const rawLabelX = point.x + normal.x * shiftDist + (edge.label?.offsetX || 0);
+  const rawLabelY = point.y + normal.y * shiftDist + (edge.label?.offsetY || 0);
+  const resolvedLabel = labelText
+    ? resolveLabelPosition(
+        rawLabelX,
+        rawLabelY,
+        boxW,
+        boxH,
+        hasManualOffset,
+        nodes,
+        edge.source,
+        edge.target,
+        occupiedBoxes,
+      )
+    : { x: rawLabelX, y: rawLabelY };
+  const labelX = resolvedLabel.x;
+  const labelY = resolvedLabel.y;
 
   // Position stereotype badges («include» / «extend») cleanly beside the edge line
   // (above horizontal lines, to the side of vertical/diagonal lines) without covering the line.
   const isMostlyVerticalEdge = Math.abs(normal.x) > Math.abs(normal.y);
-  const badgeX =
+  const rawBadgeX =
     point.x +
     (isMostlyVerticalEdge ? (normal.x >= 0 ? 44 : -44) : 0) +
     (edge.label?.offsetX || 0);
-  const badgeY =
+  const rawBadgeY =
     point.y +
     (isMostlyVerticalEdge ? 0 : -18) +
     (edge.label?.offsetY || 0);
+  const isStereotype = edge.type === "include" || edge.type === "extend";
+  const resolvedBadge = isStereotype
+    ? resolveLabelPosition(
+        rawBadgeX,
+        rawBadgeY,
+        68,
+        18,
+        hasManualOffset,
+        nodes,
+        edge.source,
+        edge.target,
+        occupiedBoxes,
+      )
+    : { x: rawBadgeX, y: rawBadgeY };
+  const badgeX = resolvedBadge.x;
+  const badgeY = resolvedBadge.y;
+
+  const condW = edge.condition ? Math.max(44, edge.condition.length * 6.5 + 14) : 44;
+  const resolvedCond = edge.condition
+    ? resolveLabelPosition(
+        mid.x + (edge.label?.offsetX || 0),
+        mid.y - 11 + (edge.label?.offsetY || 0),
+        condW,
+        18,
+        hasManualOffset,
+        nodes,
+        edge.source,
+        edge.target,
+        occupiedBoxes,
+      )
+    : { x: mid.x, y: mid.y - 11 };
+
+  const startDrag = (e: React.MouseEvent) => {
+    if (!onLabelMove) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const initOX = edge.label?.offsetX || 0;
+    const initOY = edge.label?.offsetY || 0;
+    const scale = Math.max(0.1, viewScale || 1);
+
+    const onMove = (ev: MouseEvent) => {
+      const dx = (ev.clientX - startX) / scale;
+      const dy = (ev.clientY - startY) / scale;
+      onLabelMove(edge.id, Math.round(initOX + dx), Math.round(initOY + dy));
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
 
   return (
     <>
-      {edge.label && (
-        <g style={{ cursor: "move" }}>
+      {labelText && (
+        <g
+          onMouseDown={startDrag}
+          style={{ cursor: onLabelMove ? "move" : "default" }}
+        >
           <rect
             x={labelX - boxW / 2}
             y={labelY - boxH / 2}
@@ -109,16 +225,19 @@ export function EdgeLabels({
             fontWeight="600"
             fill="#1e293b"
           >
-            {edge.label.text}
+            {labelText}
           </text>
         </g>
       )}
       {edge.condition && (
-        <g style={{ pointerEvents: "none" }}>
+        <g
+          onMouseDown={startDrag}
+          style={{ cursor: onLabelMove ? "move" : "default" }}
+        >
           <rect
-            x={mid.x - Math.max(22, (edge.condition.length * 6.5 + 14) / 2)}
-            y={mid.y - 20}
-            width={Math.max(44, edge.condition.length * 6.5 + 14)}
+            x={resolvedCond.x - condW / 2}
+            y={resolvedCond.y - 9}
+            width={condW}
             height={18}
             rx="5"
             fill="#f0fdf4"
@@ -128,8 +247,8 @@ export function EdgeLabels({
             style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.06))" }}
           />
           <text
-            x={mid.x}
-            y={mid.y - 7}
+            x={resolvedCond.x}
+            y={resolvedCond.y + 4}
             textAnchor="middle"
             fontSize="10"
             fontWeight="bold"
@@ -142,7 +261,10 @@ export function EdgeLabels({
         </g>
       )}
       {edge.type === "include" && (
-        <g style={{ pointerEvents: "none" }}>
+        <g
+          onMouseDown={startDrag}
+          style={{ cursor: onLabelMove ? "move" : "default" }}
+        >
           <rect
             x={badgeX - 34}
             y={badgeY - 9}
@@ -169,7 +291,10 @@ export function EdgeLabels({
         </g>
       )}
       {edge.type === "extend" && (
-        <g style={{ pointerEvents: "none" }}>
+        <g
+          onMouseDown={startDrag}
+          style={{ cursor: onLabelMove ? "move" : "default" }}
+        >
           <rect
             x={badgeX - 34}
             y={badgeY - 9}

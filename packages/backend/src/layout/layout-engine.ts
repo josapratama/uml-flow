@@ -48,19 +48,35 @@ export class LayoutEngine {
       return diagram;
     }
 
+    const lockedPositions = new Map(
+      diagram.nodes
+        .filter((n) => (n as any).locked)
+        .map((n) => [n.id, { ...n.position }]),
+    );
+
+    let result: Diagram;
     // Sequence diagrams: always layout participants, then apply preset to nodes if any
     if (diagram.type === "sequence") {
-      return this.layoutSequenceDiagram(diagram);
+      result = this.layoutSequenceDiagram(diagram);
+    } else {
+      // Normalize node sizes for flow/activity/state diagrams before computing positions
+      const normalized = this.normalizeNodeSizes(diagram);
+
+      // For all other diagrams, apply the selected preset
+      result =
+        this.preset === "auto"
+          ? this.autoLayout(normalized)
+          : this.applyPreset(normalized, this.preset);
     }
 
-    // Normalize node sizes for flow/activity/state diagrams before computing positions
-    const normalized = this.normalizeNodeSizes(diagram);
-
-    // For all other diagrams, apply the selected preset
-    if (this.preset === "auto") {
-      return this.autoLayout(normalized);
-    }
-    return this.applyPreset(normalized, this.preset);
+    if (lockedPositions.size === 0) return result;
+    return {
+      ...result,
+      nodes: result.nodes.map((n) => {
+        const lockedPos = lockedPositions.get(n.id);
+        return lockedPos ? { ...n, position: lockedPos } : n;
+      }),
+    };
   }
 
   private normalizeNodeSizes(diagram: Diagram): Diagram {

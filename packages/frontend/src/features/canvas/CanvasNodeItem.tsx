@@ -31,6 +31,7 @@ interface CanvasNodeItemProps {
   onRenameCancel: () => void;
   canvasTheme?: string;
   remoteSelector?: { name: string; color: string };
+  onOpenLinkedDiagram?: (diagramId: string) => void;
 }
 
 function getInlineEditorLayout(node: DiagramNode, visualSize: { width: number; height: number }) {
@@ -107,6 +108,7 @@ export function CanvasNodeItem({
   onRenameCancel,
   canvasTheme,
   remoteSelector,
+  onOpenLinkedDiagram,
 }: CanvasNodeItemProps) {
   const visualSize = getVisualSize(node);
 
@@ -206,6 +208,47 @@ export function CanvasNodeItem({
           visible={isSelected && !hasMultiSelection}
           onResizeStart={onResizeStart}
         />
+
+        {(node as any).locked && (
+          <g
+            transform={`translate(${node.position.x + 6}, ${node.position.y - 6})`}
+            style={{ pointerEvents: "none" }}
+          >
+            <circle r={8} fill="#f59e0b" stroke="#ffffff" strokeWidth="1.2" />
+            <text
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize="9"
+              fill="#ffffff"
+            >
+              🔒
+            </text>
+          </g>
+        )}
+
+        {(node as any).linkedDiagramId && (
+          <g
+            transform={`translate(${node.position.x + visualSize.width - 6}, ${node.position.y - 6})`}
+            className="cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenLinkedDiagram?.((node as any).linkedDiagramId);
+            }}
+          >
+            <title>Buka Sub-Diagram</title>
+            <circle r={9} fill="#6366f1" stroke="#ffffff" strokeWidth="1.2" />
+            <text
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize="10"
+              fontWeight="bold"
+              fill="#ffffff"
+              className="select-none pointer-events-none"
+            >
+              ↗
+            </text>
+          </g>
+        )}
 
         {/* Smart Directional Quick Extender Buttons (+ Cabang Kilat 4 Arah) */}
         {isSelected && !hasMultiSelection && onQuickAddNode && (

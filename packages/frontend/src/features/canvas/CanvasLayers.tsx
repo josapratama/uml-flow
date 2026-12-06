@@ -76,6 +76,7 @@ interface CanvasLayersProps {
     anchor: string
   ) => void;
   onEdgeLabelEdit?: (edgeId: string, label: string) => void;
+  onEdgeLabelMove?: (edgeId: string, offsetX: number, offsetY: number) => void;
   onNodeRename: (nodeId: string, newName: string) => void;
   onNodeLiveRename?: (nodeId: string, newName: string) => void;
   onParticipantMove?: (id: string, x: number) => void;
@@ -108,6 +109,7 @@ interface CanvasLayersProps {
   onDragStart?: () => void;
   onDragEnd?: () => void;
   onAutoRepair?: () => void;
+  onOpenLinkedDiagram?: (diagramId: string) => void;
   setMultiSelected: React.Dispatch<React.SetStateAction<Set<string>>>;
 }
 
@@ -144,6 +146,7 @@ export function CanvasLayers(props: CanvasLayersProps) {
     onEdgeWaypointDelete,
     onEdgeEndpointDrag,
     onEdgeLabelEdit,
+    onEdgeLabelMove,
     onNodeRename,
     onNodeLiveRename,
     onParticipantMove,
@@ -197,6 +200,7 @@ export function CanvasLayers(props: CanvasLayersProps) {
         isDimmed={isDimmed}
         canvasTheme={canvasTheme}
         remoteSelector={props.remoteNodeSelections?.[node.id]}
+        onOpenLinkedDiagram={props.onOpenLinkedDiagram}
       onSetHovered={(hovered) =>
         setHoveredNodeId(hovered ? node.id : null)
       }
@@ -375,6 +379,7 @@ export function CanvasLayers(props: CanvasLayersProps) {
           multiSelected.forEach((id) => selectedNodeIds.add(id));
         }
         const hasNodeSelection = selectedNodeIds.size > 0;
+        const occupiedLabelBoxes: import("./edges/EdgeLabels").LabelBox[] = [];
 
         return diagram.edges.map((edge) => {
           const cfg = edgeLayout.edgeConfigs.get(edge.id) || {
@@ -413,6 +418,9 @@ export function CanvasLayers(props: CanvasLayersProps) {
               sourcePortFraction={sFrac}
               targetPortFraction={tFrac}
               channelOffset={chOffset}
+              viewScale={view.scale}
+              occupiedLabelBoxes={occupiedLabelBoxes}
+              onLabelMove={onEdgeLabelMove}
               onClick={(e) => {
                 e.stopPropagation();
                 if (e.shiftKey && onEdgeShiftSelect) {

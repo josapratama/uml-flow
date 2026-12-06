@@ -23,6 +23,8 @@ interface CanvasControlsProps {
   onToggleAnnotation?: () => void;
   isSketchMode?: boolean;
   onToggleSketchMode?: () => void;
+  isPresentationMode?: boolean;
+  onTogglePresentationMode?: () => void;
   onOpenShortcuts?: () => void;
 }
 
@@ -47,6 +49,8 @@ export function CanvasControls({
   onToggleAnnotation,
   isSketchMode,
   onToggleSketchMode,
+  isPresentationMode,
+  onTogglePresentationMode,
   onOpenShortcuts,
 }: CanvasControlsProps) {
   const { t, locale } = useI18n();
@@ -88,6 +92,23 @@ export function CanvasControls({
           title={isId ? "Mode Coretan & Anotasi Bebas (Pen & Stabilo)" : "Freehand Annotation Mode"}
         >
           ✏️
+        </button>
+      )}
+
+      {/* Presentation / Walkthrough Mode Toggle */}
+      {onTogglePresentationMode && (
+        <button
+          onClick={onTogglePresentationMode}
+          className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs transition-colors ${
+            isPresentationMode
+              ? "bg-accent text-white shadow-xs"
+              : canvasTheme === "dark"
+              ? "hover:bg-surface-3 text-text"
+              : "hover:bg-slate-100 text-slate-700"
+          }`}
+          title={isId ? "Mode Presentasi / Walkthrough Interaktif" : "Interactive Presentation / Walkthrough Mode"}
+        >
+          🎯
         </button>
       )}
 

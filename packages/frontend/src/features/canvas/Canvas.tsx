@@ -79,6 +79,7 @@ interface CanvasProps {
     type: string
   ) => void;
   onEdgeLabelEdit?: (edgeId: string, label: string) => void;
+  onEdgeLabelMove?: (edgeId: string, offsetX: number, offsetY: number) => void;
   onAlignNodes?: (
     nodeIds: string[],
     alignment: "left" | "center" | "right" | "top" | "middle" | "bottom"
@@ -112,6 +113,7 @@ interface CanvasProps {
   canvasSketchMode?: boolean;
   onToggleSketchMode?: () => void;
   onOpenShortcuts?: () => void;
+  onOpenLinkedDiagram?: (diagramId: string) => void;
   onContextMenu?: (
     e: React.MouseEvent,
     target: {
@@ -151,6 +153,7 @@ export function Canvas({
   onAddMessage,
   onAddEdge,
   onEdgeLabelEdit,
+  onEdgeLabelMove,
   onAlignNodes,
   onDistributeNodes,
   selectedNodeId,
@@ -175,8 +178,10 @@ export function Canvas({
   canvasSketchMode = false,
   onToggleSketchMode,
   onOpenShortcuts,
+  onOpenLinkedDiagram,
   onContextMenu,
 }: CanvasProps) {
+  const [isPresentationMode, setIsPresentationMode] = useState(false);
   // --- Watermark State ---
   const [showWatermark, setShowWatermark] = useState<boolean>(() => {
     try {
@@ -776,8 +781,115 @@ export function Canvas({
         onToggleAnnotation={() => setIsAnnotating((v) => !v)}
         isSketchMode={canvasSketchMode}
         onToggleSketchMode={onToggleSketchMode}
+        isPresentationMode={isPresentationMode}
+        onTogglePresentationMode={() => setIsPresentationMode((v) => !v)}
         onOpenShortcuts={onOpenShortcuts}
       />
+
+      {/* Interactive Presentation / Walkthrough Card */}
+      {isPresentationMode && (
+        <div
+          className={`absolute bottom-3 left-3 max-w-sm rounded-xl p-3.5 shadow-xl backdrop-blur-md z-20 border transition-all ${
+            canvasTheme === "dark"
+              ? "bg-surface-2/95 border-border text-text"
+              : "bg-white/95 border-slate-200 text-slate-800"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-accent">
+              🎯 Walkthrough Presentasi
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsPresentationMode(false)}
+              className="text-xs text-text-muted hover:text-text"
+            >
+              ✕
+            </button>
+          </div>
+          {(() => {
+            const activeNode = diagram.nodes.find((n) => n.id === selectedNodeId);
+            if (!activeNode) {
+              return (
+                <p className="text-xs text-text-muted">
+                  Klik salah satu Actor, Use Case, atau Node di kanvas untuk menyorot alur relasinya.
+                </p>
+              );
+            }
+            const connectedEdges = diagram.edges.filter(
+              (e) => e.source === activeNode.id || e.target === activeNode.id,
+            );
+            const getNodeName = (id: string) =>
+              diagram.nodes.find((n) => n.id === id)?.name || id;
+            const linkedId = (activeNode as any).linkedDiagramId;
+            return (
+              <div className="space-y-2">
+                <div>
+                  <div className="text-[10px] text-text-muted uppercase">
+                    {activeNode.type}
+                  </div>
+                  <div className="text-sm font-bold leading-snug">
+                    {activeNode.name}
+                  </div>
+                </div>
+                {connectedEdges.length > 0 && (
+                  <div className="max-h-36 overflow-y-auto space-y-1 text-[11px] border-t border-border/60 pt-1.5">
+                    {connectedEdges.map((e) => {
+                      const isOut = e.source === activeNode.id;
+                      const otherId = isOut ? e.target : e.source;
+                      const badge =
+                        e.type === "include"
+                          ? "«include»"
+                          : e.type === "extend"
+                            ? "«extend»"
+                            : e.label?.text || e.type;
+                      return (
+                        <button
+                          key={e.id}
+                          type="button"
+                          onClick={() => {
+                            onNodeSelect(otherId);
+                            zoomToSelection([otherId]);
+                          }}
+                          className="w-full text-left px-2 py-1 rounded hover:bg-surface-3/70 flex items-center justify-between gap-2 transition-colors"
+                        >
+                          <span className="truncate">
+                            {isOut ? "→" : "←"}{" "}
+                            <span className="font-medium">
+                              {getNodeName(otherId)}
+                            </span>
+                          </span>
+                          <span className="text-[10px] text-accent shrink-0">
+                            {badge}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => zoomToSelection([activeNode.id])}
+                    className="flex-1 py-1 text-[11px] rounded border border-border hover:border-accent hover:text-accent transition-colors"
+                  >
+                    🔍 Fokus Node
+                  </button>
+                  {linkedId && onOpenLinkedDiagram && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenLinkedDiagram(linkedId)}
+                      className="flex-1 py-1 text-[11px] rounded bg-accent text-white hover:opacity-90 transition-opacity"
+                    >
+                      ↗ Buka Sub-Diagram
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
 
       {/* Floating Freehand Annotation Toolbar */}
       {isAnnotating && (
@@ -1056,6 +1168,7 @@ export function Canvas({
             onEdgeWaypointDelete={onEdgeWaypointDelete}
             onEdgeEndpointDrag={onEdgeEndpointDrag}
             onEdgeLabelEdit={onEdgeLabelEdit}
+            onEdgeLabelMove={onEdgeLabelMove}
             onNodeRename={onNodeRename}
             onNodeLiveRename={onNodeLiveRename}
             onParticipantMove={onParticipantMove}
@@ -1072,6 +1185,7 @@ export function Canvas({
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
             onAutoRepair={onAutoRepair}
+            onOpenLinkedDiagram={onOpenLinkedDiagram}
             setMultiSelected={setMultiSelected}
           />
 
