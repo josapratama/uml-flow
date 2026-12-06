@@ -61,8 +61,16 @@ app.post("/layout", async (c) => {
     options?: Partial<LayoutOptions>;
     preset?: string;
   }>(c);
-  if (error || !data?.diagram) {
-    return c.json({ error: error || "No diagram provided" }, 400);
+  if (
+    error ||
+    !data?.diagram ||
+    !Array.isArray(data.diagram.nodes) ||
+    !Array.isArray(data.diagram.edges)
+  ) {
+    return c.json(
+      { error: error || "No valid diagram (with nodes[] and edges[]) provided" },
+      400,
+    );
   }
   const { diagram, options, preset } = data;
   const engine = new LayoutEngine(options, preset as any);
@@ -118,8 +126,16 @@ app.post("/export", async (c) => {
     diagram: Diagram;
     options: ExportOptions;
   }>(c);
-  if (error || !data?.diagram) {
-    return c.json({ error: error || "No diagram provided" }, 400);
+  if (
+    error ||
+    !data?.diagram ||
+    !Array.isArray(data.diagram.nodes) ||
+    !Array.isArray(data.diagram.edges)
+  ) {
+    return c.json(
+      { error: error || "No valid diagram (with nodes[] and edges[]) provided" },
+      400,
+    );
   }
   const { diagram, options } = data;
   if (!options?.format) {
@@ -145,8 +161,16 @@ app.post("/export", async (c) => {
 /** Validate diagram against rules */
 app.post("/validate", async (c) => {
   const { data, error } = await parseJsonBody<{ diagram: Diagram }>(c);
-  if (error || !data?.diagram) {
-    return c.json({ error: error || "No diagram provided" }, 400);
+  if (
+    error ||
+    !data?.diagram ||
+    !Array.isArray(data.diagram.nodes) ||
+    !Array.isArray(data.diagram.edges)
+  ) {
+    return c.json(
+      { error: error || "No valid diagram (with nodes[] and edges[]) provided" },
+      400,
+    );
   }
   const { diagram } = data;
   const issues = validateDiagram(diagram);

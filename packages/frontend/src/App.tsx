@@ -827,6 +827,28 @@ export default function App(props: AppProps = {}) {
   );
 
   // --- Layout & Validate ---
+  const [layoutDirection, setLayoutDirection] = useState<"TB" | "LR">("TB");
+
+  const handleToggleLayoutDirection = useCallback(async () => {
+    const nextDir: "TB" | "LR" = layoutDirection === "TB" ? "LR" : "TB";
+    setLayoutDirection(nextDir);
+    if (!diagram) return;
+    try {
+      const r = await api.layout(diagram, { direction: nextDir }, "auto");
+      if (r.diagram) {
+        diagramHistory.set(r.diagram);
+        showToast(
+          isId
+            ? `Arah tata letak: ${nextDir === "TB" ? "Atas → Bawah (TB)" : "Kiri → Kanan (LR)"}`
+            : `Layout direction: ${nextDir}`,
+          "success"
+        );
+      }
+    } catch {
+      showToast(isId ? "Gagal mengubah arah tata letak" : "Failed to change layout direction", "error");
+    }
+  }, [diagram, diagramHistory, isId, layoutDirection]);
+
   const handleLayout = useCallback(
     async (preset: string) => {
       if (!diagram) return;
@@ -1312,6 +1334,8 @@ export default function App(props: AppProps = {}) {
         onSnapToggle={handleSnapToggle}
         edgeRouting={edgeRouting}
         onEdgeRoutingToggle={handleEdgeRoutingToggle}
+        layoutDirection={layoutDirection}
+        onToggleLayoutDirection={handleToggleLayoutDirection}
         canvasTheme={canvasTheme}
         onThemeToggle={toggleCanvasTheme}
         onMonochromeToggle={() => {
@@ -1427,6 +1451,8 @@ export default function App(props: AppProps = {}) {
         snapEnabled={snapEnabled}
         edgeRouting={edgeRouting}
         onEdgeRoutingToggle={handleEdgeRoutingToggle}
+        layoutDirection={layoutDirection}
+        onToggleLayoutDirection={handleToggleLayoutDirection}
         onQuickAddNode={handleQuickAddNode}
         onCanvasContextMenu={handleCanvasContextMenu}
         onDragStart={handleDragStart}

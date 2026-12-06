@@ -45,6 +45,8 @@ export interface AppWorkspaceProps {
   snapEnabled: boolean;
   edgeRouting: "straight" | "orthogonal" | "curved";
   onEdgeRoutingToggle: () => void;
+  layoutDirection?: "TB" | "LR";
+  onToggleLayoutDirection?: () => void;
   onQuickAddNode?: (
     sourceNodeId: string,
     direction?: "right" | "bottom" | "left" | "top"
@@ -218,6 +220,8 @@ export function AppWorkspace(props: AppWorkspaceProps) {
               snapEnabled={snapEnabled}
               edgeRouting={edgeRouting}
               onEdgeRoutingToggle={onEdgeRoutingToggle}
+              layoutDirection={props.layoutDirection}
+              onToggleLayoutDirection={props.onToggleLayoutDirection}
               activeEdgeTool={activeEdgeTool}
               onQuickAddNode={onQuickAddNode}
               onCopyPNG={props.onCopyPNG}

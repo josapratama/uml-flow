@@ -215,20 +215,37 @@ function exportUseCaseToPlantUML(diagram: Diagram): string {
     "",
   ];
 
+  const systemNode = diagram.nodes.find((n) => (n.type as string) === "system");
   for (const node of diagram.nodes) {
     if (node.type === "actor") {
       lines.push(`:${safeText(node.name)}: as ${safeId(node.id)}`);
-    } else {
-      lines.push(`(${safeText(node.name)}) as ${safeId(node.id)}`);
     }
+  }
+  if (systemNode) {
+    lines.push(`rectangle "${safeText(systemNode.name)}" {`);
+  }
+  for (const node of diagram.nodes) {
+    if (node.type === "usecase") {
+      const indent = systemNode ? "  " : "";
+      lines.push(`${indent}(${safeText(node.name)}) as ${safeId(node.id)}`);
+    }
+  }
+  if (systemNode) {
+    lines.push("}");
   }
   lines.push("");
 
   for (const edge of diagram.edges) {
     const src = safeId(edge.source);
     const tgt = safeId(edge.target);
-    const label = edge.label?.text ? ` : ${safeText(edge.label.text)}` : "";
-    lines.push(`${src} --> ${tgt}${label}`);
+    if (edge.type === "include") {
+      lines.push(`${src} ..> ${tgt} : <<include>>`);
+    } else if (edge.type === "extend") {
+      lines.push(`${src} ..> ${tgt} : <<extend>>`);
+    } else {
+      const label = edge.label?.text ? ` : ${safeText(edge.label.text)}` : "";
+      lines.push(`${src} --> ${tgt}${label}`);
+    }
   }
 
   lines.push("", "@enduml");

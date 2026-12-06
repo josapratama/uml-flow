@@ -98,6 +98,8 @@ interface CanvasProps {
   snapEnabled: boolean;
   edgeRouting?: "straight" | "orthogonal" | "curved";
   onEdgeRoutingToggle?: () => void;
+  layoutDirection?: "TB" | "LR";
+  onToggleLayoutDirection?: () => void;
   activeEdgeTool?: string | null;
   onQuickAddNode?: (
     sourceNodeId: string,
@@ -168,6 +170,8 @@ export function Canvas({
   snapEnabled,
   edgeRouting,
   onEdgeRoutingToggle,
+  layoutDirection,
+  onToggleLayoutDirection,
   activeEdgeTool,
   onQuickAddNode,
   onCreateNewDiagram,
@@ -775,6 +779,8 @@ export function Canvas({
         onZoomToFit={zoomToFit}
         edgeRouting={edgeRouting}
         onEdgeRoutingToggle={onEdgeRoutingToggle}
+        layoutDirection={layoutDirection}
+        onToggleLayoutDirection={onToggleLayoutDirection}
         onCopyPNG={onCopyPNG}
         onCopySVG={handleCopySVG}
         onZoomToSelection={handleZoomToSelection}

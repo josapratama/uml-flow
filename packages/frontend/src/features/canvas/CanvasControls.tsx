@@ -13,6 +13,8 @@ interface CanvasControlsProps {
   onZoomToFit: () => void;
   edgeRouting?: "straight" | "orthogonal" | "curved";
   onEdgeRoutingToggle?: () => void;
+  layoutDirection?: "TB" | "LR";
+  onToggleLayoutDirection?: () => void;
   onCopyPNG?: () => void;
   onCopySVG?: () => void;
   onZoomToSelection?: () => void;
@@ -39,6 +41,8 @@ export function CanvasControls({
   onZoomToFit,
   edgeRouting,
   onEdgeRoutingToggle,
+  layoutDirection = "TB",
+  onToggleLayoutDirection,
   onCopyPNG,
   onCopySVG,
   onZoomToSelection,
@@ -210,6 +214,25 @@ export function CanvasControls({
             </span>
           </button>
         </>
+      )}
+
+      {onToggleLayoutDirection && (
+        <button
+          onClick={onToggleLayoutDirection}
+          className={`h-7 px-2 flex items-center justify-center gap-1 rounded-lg text-xs font-medium transition-all ${
+            canvasTheme === "dark"
+              ? "hover:bg-surface-3 text-text"
+              : "hover:bg-slate-100 text-slate-700"
+          }`}
+          title={
+            isId
+              ? `Arah Tata Letak: ${layoutDirection === "TB" ? "Atas → Bawah (TB)" : "Kiri → Kanan (LR)"} — Klik untuk ubah`
+              : `Layout Direction: ${layoutDirection} — Click to toggle`
+          }
+        >
+          <span>{layoutDirection === "TB" ? "↕" : "↔"}</span>
+          <span className="text-[10px] hidden lg:inline">{layoutDirection}</span>
+        </button>
       )}
 
       {onCopyPNG && (

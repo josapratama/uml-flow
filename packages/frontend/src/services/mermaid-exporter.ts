@@ -231,12 +231,14 @@ function exportUseCaseToMermaid(diagram: Diagram): string {
 
   const actors = diagram.nodes.filter((n) => n.type === "actor");
   const usecases = diagram.nodes.filter((n) => n.type === "usecase");
+  const systemNode = diagram.nodes.find((n) => (n.type as string) === "system");
+  const systemTitle = systemNode ? safeText(systemNode.name) : "System Scope";
 
   for (const a of actors) {
     lines.push(`    ${safeId(a.id)}["👤 ${safeText(a.name)}"]`);
   }
 
-  lines.push(`    subgraph System ["System Scope"]`);
+  lines.push(`    subgraph System ["${systemTitle}"]`);
   for (const uc of usecases) {
     lines.push(`        ${safeId(uc.id)}(["${safeText(uc.name)}"])`);
   }
@@ -245,8 +247,16 @@ function exportUseCaseToMermaid(diagram: Diagram): string {
   for (const edge of diagram.edges) {
     const sid = safeId(edge.source);
     const tid = safeId(edge.target);
-    const label = edge.label?.text ? `|"${safeText(edge.label.text)}"|` : "";
-    const isDashed = edge.label?.text?.includes("include") || edge.label?.text?.includes("extend");
+    const isInc = edge.type === "include";
+    const isExt = edge.type === "extend";
+    const rawLabel = edge.label?.text || (isInc ? "«include»" : isExt ? "«extend»" : "");
+    const label = rawLabel ? `|"${safeText(rawLabel)}"|` : "";
+    const isDashed =
+      isInc ||
+      isExt ||
+      edge.type === "dependency" ||
+      edge.label?.text?.includes("include") ||
+      edge.label?.text?.includes("extend");
     const arrow = isDashed ? `-.->${label}` : `-->${label}`;
     lines.push(`    ${sid} ${arrow} ${tid}`);
   }
