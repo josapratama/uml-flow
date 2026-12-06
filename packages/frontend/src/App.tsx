@@ -1278,6 +1278,23 @@ export default function App(props: AppProps = {}) {
     },
     onDuplicateNode: actions.duplicateNode,
     onNudgeNode: (nodeId, dx, dy) => actions.multiNodeMove([nodeId], dx, dy),
+    onToggleLockNode: (nodeId) => {
+      const target = diagram?.nodes.find((n) => n.id === nodeId);
+      if (target) {
+        const nextLocked = !(target as any).locked;
+        actions.nodeUpdate(nodeId, { locked: nextLocked });
+        showToast(
+          nextLocked
+            ? isId
+              ? "🔒 Posisi node dikunci"
+              : "🔒 Node position locked"
+            : isId
+              ? "🔓 Kunci posisi node dibuka"
+              : "🔓 Node position unlocked",
+          "info"
+        );
+      }
+    },
     onCopy: copy,
     onPaste: () => {
       const pasted = paste();

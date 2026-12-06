@@ -16,6 +16,7 @@ interface UseAppKeyboardShortcutsProps {
   onDeleteMultiEdges: (ids: Set<string>) => void;
   onDuplicateNode: (id: string) => string | null | undefined;
   onNudgeNode?: (id: string, dx: number, dy: number) => void;
+  onToggleLockNode?: (id: string) => void;
   onCopy: (nodes: any[], edges: any[]) => void;
   onPaste: () => { nodes: any[]; edges: any[] } | null;
   onNewTab: () => void;
@@ -41,6 +42,7 @@ export function useAppKeyboardShortcuts({
   onDeleteMultiEdges,
   onDuplicateNode,
   onNudgeNode,
+  onToggleLockNode,
   onCopy,
   onPaste,
   onNewTab,
@@ -150,6 +152,10 @@ export function useAppKeyboardShortcuts({
         const newId = onDuplicateNode(selectedNodeId);
         if (newId) setSelectedNodeId(newId);
       }
+      if (isMod && (e.key === "l" || e.key === "L") && selectedNodeId) {
+        e.preventDefault();
+        onToggleLockNode?.(selectedNodeId);
+      }
     };
 
     window.addEventListener("keydown", handler);
@@ -169,6 +175,7 @@ export function useAppKeyboardShortcuts({
     onDeleteMultiEdges,
     onDuplicateNode,
     onNudgeNode,
+    onToggleLockNode,
     onCopy,
     onPaste,
     onNewTab,

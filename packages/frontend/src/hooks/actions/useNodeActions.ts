@@ -84,7 +84,7 @@ export function useNodeActions({ diagram, history, snapEnabled }: ActionDeps) {
       history.replace({
         ...diagram,
         nodes: diagram.nodes.map((n) => {
-          if (!nodeIds.includes(n.id)) return n;
+          if (!nodeIds.includes(n.id) || (n as any).locked) return n;
           return {
             ...n,
             position: {

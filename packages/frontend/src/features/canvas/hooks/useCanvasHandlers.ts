@@ -194,6 +194,10 @@ export function useCanvasHandlers(deps: HandlerDeps) {
             // Smart Alignment Snap & Visual Guides
             const guides: AlignmentGuide[] = [];
             const draggedNode = diagram?.nodes.find((n) => n.id === drag.id);
+            if ((draggedNode as any)?.locked) {
+              setAlignmentGuides?.([]);
+              return;
+            }
             if (draggedNode && diagram) {
               const dSize = getVisualSize(draggedNode);
               const snapDist = 6;

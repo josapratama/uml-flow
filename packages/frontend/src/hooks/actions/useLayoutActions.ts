@@ -43,7 +43,7 @@ export function useLayoutActions({ diagram, history }: ActionDeps) {
       history.set({
         ...diagram,
         nodes: diagram.nodes.map((n) => {
-          if (!nodeIds.includes(n.id)) return n;
+          if (!nodeIds.includes(n.id) || (n as any).locked) return n;
           switch (alignment) {
             case "left":
               return { ...n, position: { ...n.position, x: ref } };
@@ -111,7 +111,7 @@ export function useLayoutActions({ diagram, history }: ActionDeps) {
       history.set({
         ...diagram,
         nodes: diagram.nodes.map((n) => {
-          if (!posMap.has(n.id)) return n;
+          if (!posMap.has(n.id) || (n as any).locked) return n;
           const newPos = posMap.get(n.id)!;
           return direction === "horizontal"
             ? { ...n, position: { ...n.position, x: newPos } }
