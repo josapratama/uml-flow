@@ -71,10 +71,17 @@ export function validateDiagramNodes(
     const hasEdge = diagram.edges.some(
       (e) => e.source === node.id || e.target === node.id
     );
+    const nodeTypeStr = node.type as string;
+    const isContainerType =
+      nodeTypeStr === "note" ||
+      nodeTypeStr === "system" ||
+      nodeTypeStr === "boundary" ||
+      nodeTypeStr === "package" ||
+      nodeTypeStr === "container";
     if (
       !hasEdge &&
       diagram.nodes.length > 1 &&
-      (node.type as string) !== "note"
+      !isContainerType
     ) {
       warnings.push({
         nodeId: node.id,

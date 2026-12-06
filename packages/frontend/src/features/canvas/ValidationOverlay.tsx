@@ -49,7 +49,12 @@ export function ValidationOverlay({ diagram, onAutoRepair }: Props) {
         return (
           <g
             key={nodeId}
-            style={{ pointerEvents: "auto", cursor: onAutoRepair ? "pointer" : "default" }}
+            style={{
+              pointerEvents: "auto",
+              cursor: onAutoRepair ? "pointer" : "default",
+              transformOrigin: `${x}px ${y}px`,
+            }}
+            className={onAutoRepair ? "hover:scale-125 transition-transform" : ""}
             onClick={(e) => {
               e.stopPropagation();
               onAutoRepair?.();
@@ -63,7 +68,6 @@ export function ValidationOverlay({ diagram, onAutoRepair }: Props) {
               fill={color}
               stroke="white"
               strokeWidth="1.5"
-              className={onAutoRepair ? "hover:scale-125 transition-transform" : ""}
             />
             <text
               x={x}
